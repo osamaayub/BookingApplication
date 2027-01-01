@@ -1,0 +1,46 @@
+name: Server CD
+
+on:
+  push:
+    branches: [Master]
+    paths: ['server/**', '.github/workflows/server-*.yml']
+  workflow_dispatch: # Adds a "Run workflow" button, for example after changing a variable on Vercel.
+
+permissions:
+  contents: read
+
+# A newer deployment waits for the one in progress instead of overtaking it.
+concurrency: server-production
+
+jobs:
+  check:
+    uses: ./.github/workflows/server-ci.yml
+
+  deploy:
+    name: Deploy server
+    needs: check
+    if: github.ref == 'refs/heads/Master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # These only name the project. They give no access without the token.
+      VERCEL_ORG_ID: team_zYHiUZr1obLcbIrRgNvaG1uZ
+      VERCEL_PROJECT_ID: prj_KHPyt3N0bBsFe2vqxraAbdKb75ak
+    steps:
+      - name: Check that the token is set
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Add VERCEL_TOKEN under Settings > Secrets and variables > Actions. Create it at vercel.com/account/tokens."
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # Runs from the repository root, because the Vercel project already has server as its root directory.
+      - name: Deploy to Vercel
+        run: npx --yes vercel@69.12.0 deploy --prod --yes --token="$VERCEL_TOKEN"
+      # Every GraphQL request needs the database, so this also finds a broken connection.
+      - name: Check that the API and its database answer
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --get --data-urlencode 'query={ __typename }' https://booking-application-api.vercel.app/graphql
