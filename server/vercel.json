@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run typecheck && npm test"
+  "buildCommand": "npm run typecheck && npm test && npm run seed:deploy"
 }
