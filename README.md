@@ -49,7 +49,7 @@
 - See every booking of the hotel
 
 **Security**
-- Every operation checks who is calling. Users reach only their own data, and managers only their own hotel.
+- Searching hotels is public. Everything else checks who is calling: users reach only their own data, and managers change only their own hotel.
 - Short-lived access tokens that the website renews by itself
 - Hashed passwords that never leave the server
 - Prices are calculated on the server, and repeating a payment request cannot charge a card twice
