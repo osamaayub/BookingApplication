@@ -120,6 +120,8 @@ PORT=8080
 
 `MONGODB_URL` also works in place of `MONGO_URL`.
 
+To add demo hotels, rooms and accounts to that database, run `npm run seed`. It prints the login details, never changes existing data, and can be run again safely. Set `SEED_PASSWORD` to choose the password yourself.
+
 ```bash
 npm run dev         # restarts when a file changes
 npm test            # no database or Stripe account needed
