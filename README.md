@@ -1,90 +1,170 @@
 <h1 align="center">Hotel Booking App</h1>
 
 <p align="center">
-  A full-stack hotel booking platform built with TypeScript, React, Tailwind CSS, GraphQL, Node.js, MongoDB and Stripe.
-  Guests search, book and pay for rooms. Managers list hotels and rooms and track their bookings.
+  Search hotels, book rooms and pay online, with a dashboard for hotel managers.<br />
+  A full-stack TypeScript project with React, GraphQL, MongoDB and Stripe.
 </p>
 
 <p align="center">
-  <a href="https://booking-application-ochre.vercel.app"><strong>Live demo</strong></a>
+  <a href="https://booking-application-ochre.vercel.app"><strong>Live demo</strong></a> ·
+  <a href="https://booking-application-api.vercel.app/graphql"><strong>GraphQL API</strong></a> ·
+  <a href="#getting-started"><strong>Run it locally</strong></a>
 </p>
 
 <p align="center">
-  <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white" />
+  <a href="https://github.com/osamaayub/BookingApplication/actions/workflows/client-cd.yml"><img alt="Client CD" src="https://github.com/osamaayub/BookingApplication/actions/workflows/client-cd.yml/badge.svg" /></a>
+  <a href="https://github.com/osamaayub/BookingApplication/actions/workflows/server-cd.yml"><img alt="Server CD" src="https://github.com/osamaayub/BookingApplication/actions/workflows/server-cd.yml/badge.svg" /></a>
+  <br />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" />
+  <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white" />
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white" />
-  <img alt="GraphQL" src="https://img.shields.io/badge/GraphQL-16-E10098?logo=graphql&logoColor=white" />
-  <img alt="Apollo Client" src="https://img.shields.io/badge/Apollo_Client-3-311C87?logo=apollographql&logoColor=white" />
+  <img alt="GraphQL" src="https://img.shields.io/badge/GraphQL-API-E10098?logo=graphql&logoColor=white" />
+  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-20+-5FA04E?logo=nodedotjs&logoColor=white" />
   <img alt="MongoDB" src="https://img.shields.io/badge/MongoDB-Mongoose_6-47A248?logo=mongodb&logoColor=white" />
   <img alt="Stripe" src="https://img.shields.io/badge/Stripe-payments-635BFF?logo=stripe&logoColor=white" />
 </p>
 
----
+![Home page with the hotel search](docs/screenshots/home.png)
+
+| Search results | Checkout |
+| --- | --- |
+| ![Hotels found in Islamabad](docs/screenshots/search.png) | ![Checkout with the booking and its total](docs/screenshots/checkout.png) |
+
+![Manager dashboard with earnings, bookings and rooms](docs/screenshots/dashboard.png)
+
+<sub>Screenshots use demo data.</sub>
 
 ## Features
 
-**Guests**
-- Search hotels by location, check-in and check-out dates and number of guests
-- Browse results, open a hotel, and see room details and availability for the chosen dates
-- Book a room through a three-step checkout: guest details, payment, confirmation
-- Pay by card with Stripe Checkout
-- View and cancel their bookings, and manage their profile
+**For guests**
+- Search hotels by location, dates and number of guests
+- See each room's details, price and free room numbers for the chosen dates
+- Book in three steps, and pay by card or later
+- View and cancel bookings, and edit the profile
 
-**Managers**
-- Dashboard with quick stats for their hotels
-- Add, edit and delete hotels and rooms, with image upload and cropping
-- See all bookings for a hotel or a single room
+**For hotel managers**
+- Dashboard with earnings, bookings and rooms
+- Add a hotel, and add, edit and delete its rooms
+- Upload and crop photos
+- See every booking of the hotel
 
-**Platform**
-- One GraphQL endpoint for every read and write
-- JWT access token (4 hours) and refresh token (7 days)
-- Passwords hashed with bcryptjs
-- Users manage only their own account, bookings and hotel; admins can manage everything and block accounts
+**Security**
+- Every operation checks who is calling. Users reach only their own data, and managers only their own hotel.
+- Short-lived access tokens that the website renews by itself
+- Hashed passwords that never leave the server
+- Prices are calculated on the server, and repeating a payment request cannot charge a card twice
 
-## Architecture
+## How it works
 
 ```mermaid
 flowchart LR
-    A[React client<br/>Apollo Client] -- "GraphQL over HTTP" --> B[Express + express-graphql<br/>/graphql]
-    B --> C[(MongoDB<br/>Users, Hotels, Rooms, Bookings)]
-    B --> D[Stripe API<br/>customers and charges]
-    A -- "card token" --> E[Stripe Checkout]
+    A["React client<br/>Apollo Client"] -- "GraphQL" --> B["Express server<br/>/graphql"]
+    A -- "card details" --> E["Stripe Checkout"]
+    E -- "card token" --> A
+    B --> C[("MongoDB")]
+    B -- "charge" --> D["Stripe API"]
+    A -- "photos" --> F["Firebase Storage"]
 ```
 
-The client gets a card token from Stripe Checkout and sends it to the `payAmount` mutation. The server creates a Stripe customer, charges the booking amount, and marks the booking as paid.
+Card details go straight to Stripe and never reach this server. The client only gets a token, which the server uses to charge the amount it saved with the booking.
 
 ## Tech stack
 
-| Layer | Tools |
+| Part | Tools |
 | --- | --- |
-| Client | TypeScript, React 18, Vite, Tailwind CSS 4, Apollo Client 3, React Router 6, Lucide icons, react-datepicker, react-image-crop, react-stripe-checkout, React Toastify |
-| Server | TypeScript, Node.js, Express, express-graphql, GraphQL 15, Mongoose 6, jsonwebtoken, bcryptjs, Stripe |
-| Database | MongoDB |
+| Client | TypeScript, React 18, Vite, Tailwind CSS 4, Apollo Client 3, React Router 6 |
+| Server | TypeScript, Node.js, Express, GraphQL, Mongoose 6, JSON Web Tokens, bcrypt |
+| Services | MongoDB Atlas, Stripe, Firebase Storage |
+| Delivery | GitHub Actions, Vercel |
 
-## GraphQL schema at a glance
+## Getting started
 
-| Queries | Mutations |
-| --- | --- |
-| `login`, `getUser`, `getAllUsers` | `createUser`, `generateToken`, `updateProfile`, `deleteAccount`, `makeManager`, `blockUser` |
-| `getHotel`, `getHotelByID`, `searchHotels`, `getAllHotels` | `addHotel`, `updateHotel`, `deleteHotel` |
-| `getRoom`, `getAvailableRooms`, `getAllRooms` | `addRoom`, `updateRoom`, `deleteRoom` |
-| `getBooking`, `getAllBookings`, `getUserBookings`, `getHotelBookings`, `getRoomBookings` | `addBooking`, `cancelBooking`, `payAmount` |
+You need **Node.js 20.19 or newer**, a **MongoDB** database and a **Stripe** account in test mode.
 
-GraphiQL is enabled, so you can explore the full schema at `http://localhost:8080/graphql` when the server is running.
+### 1. Get the code
+
+```bash
+git clone https://github.com/osamaayub/BookingApplication.git
+cd BookingApplication
+```
+
+### 2. Start the server
+
+Create `server/.env`:
+
+```env
+MONGO_URL=mongodb+srv://<user>:<password>@<cluster>/booking
+STRIPE_SK=sk_test_...
+JWT_SECRET=<at least 32 random characters>
+```
+
+To make a `JWT_SECRET`, run:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+```bash
+cd server
+npm install
+npm run seed   # optional: adds demo hotels and prints demo logins
+npm run dev    # http://localhost:8080/graphql
+```
+
+### 3. Start the client
+
+In a second terminal, create `client/.env`:
+
+```env
+REACT_APP_API_URL=http://localhost:8080/graphql
+REACT_APP_STRIPE_PK=pk_test_...
+```
+
+```bash
+cd client
+npm install
+npm run dev    # http://localhost:3000
+```
+
+To try a payment, use Stripe's test card `4242 4242 4242 4242` with any future date and any CVC.
+
+### Environment variables
+
+| Variable | Part | What it is |
+| --- | --- | --- |
+| `MONGO_URL` | Server | MongoDB connection string. `MONGODB_URL` also works. |
+| `STRIPE_SK` | Server | Stripe secret key |
+| `JWT_SECRET` | Server | Signs the login tokens. Changing it signs everyone out. |
+| `PORT` | Server | Optional, `8080` by default |
+| `SEED_PASSWORD` | Server | Optional password for the demo accounts. Random by default. |
+| `REACT_APP_API_URL` | Client | Address of the API, ending in `/graphql` |
+| `REACT_APP_STRIPE_PK` | Client | Stripe publishable key, from the same account as `STRIPE_SK` |
+
+### Commands
+
+| Command | Client | Server |
+| --- | --- | --- |
+| `npm run dev` | Starts Vite | Starts the server and restarts it after changes |
+| `npm run build` | Type-checks and builds to `dist/` | Compiles to `dist/` |
+| `npm run typecheck` | Type-checks | Type-checks |
+| `npm test` | | Runs the tests, without a database or Stripe account |
+| `npm run seed` | | Adds demo data. Never changes existing data. |
 
 ## Project structure
+
+The code is organised by feature, and every folder's `index.ts` exports what the rest of the code may use.
 
 ```
 client/src/
 ├── app/             # App, routes and route guards
-├── features/        # One folder per feature: auth, bookings, dashboard, hotels, payment, profile, search
+├── features/        # auth, bookings, dashboard, hotels, payment, profile, search
 │   └── hotels/
 │       ├── api/         # Typed GraphQL operations
 │       ├── components/
 │       ├── pages/
 │       ├── utils/
-│       └── index.ts     # What other features may use
-├── components/      # Shared components, with basic elements in ui/ and the header in layout/
+│       └── index.ts
+├── components/      # Shared components: ui/ and layout/
 ├── lib/             # Apollo client, session, notifications
 ├── config/          # Settings from environment variables
 ├── types/
@@ -93,10 +173,10 @@ client/src/
 server/src/
 ├── server.ts        # Starts the server
 ├── app.ts           # Express app
-├── schema.ts        # Puts the modules' operations together
-├── modules/         # One folder per feature: auth, bookings, hotels, payments, rooms, users
+├── schema.ts        # Puts the modules together
+├── modules/         # auth, bookings, hotels, payments, rooms, users
 │   └── hotels/
-│       ├── hotel.resolvers.ts   # Arguments and who may call it
+│       ├── hotel.resolvers.ts   # Arguments and permissions
 │       ├── hotel.service.ts     # The work itself
 │       └── index.ts
 ├── graphql/         # GraphQL types
@@ -108,93 +188,56 @@ server/src/
 └── seed/            # Demo data
 ```
 
-Each folder has an `index.ts` that exports what the rest of the code may use:
+<details>
+<summary><strong>Import rules</strong></summary>
 
 - Import from the folder, not from a file inside it: `import { HotelModal } from '@/features/hotels'`. Files in the same feature import each other directly.
 - On the client, `@/` means `client/src/`. Features may use `components`, `lib`, `config`, `types` and `utils`, never the other way around.
-- On the server, a folder may only use the ones below it: `modules` → `graphql` → `security` → `models`, and anything may use `config`.
+- On the server, a folder may only use the ones after it: `modules` → `graphql` → `security` → `models`. Anything may use `config`.
 
-## Getting started
+</details>
 
-**Requirements:** Node.js 20.19 or newer, a MongoDB database and a Stripe account in test mode.
+<details>
+<summary><strong>GraphQL operations</strong></summary>
 
-```bash
-git clone https://github.com/osamaayub/BookingApplication.git
-cd BookingApplication
-```
-
-### Server
-
-```bash
-cd server
-npm install
-```
-
-Create `server/.env`:
-
-```env
-MONGO_URL=mongodb+srv://<user>:<password>@<cluster>/<db>
-STRIPE_SK=sk_test_...
-JWT_SECRET=<at least 32 random characters>
-PORT=8080
-```
-
-`JWT_SECRET` signs the login tokens. Make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Changing it signs everyone out.
-
-`MONGODB_URL` also works in place of `MONGO_URL`.
-
-To add demo hotels, rooms and accounts to that database, run `npm run seed`. It prints the login details, never changes existing data, and can be run again safely. Set `SEED_PASSWORD` to choose the password yourself.
-
-```bash
-npm run dev         # restarts when a file changes
-npm test            # no database or Stripe account needed
-npm run typecheck
-npm run build && npm start
-```
-
-### Client
-
-```bash
-cd client
-npm install
-npm run dev         # http://localhost:3000
-npm run build       # type-checks, then builds to dist/
-```
-
-The client uses the API at `REACT_APP_API_URL`. Set it to `http://localhost:8080/graphql` in `client/.env` to use your local server. The Stripe publishable key can be set with `REACT_APP_STRIPE_PK` in `client/.env`. It must come from the same Stripe account as the server's `STRIPE_SK`.
-
-### Deploying to Vercel
-
-Import the repository twice, as two projects:
-
-| Project | Root Directory | Environment variables |
+| Area | Queries | Mutations |
 | --- | --- | --- |
-| Server | `server` | `MONGO_URL`, `STRIPE_SK`, `JWT_SECRET` |
-| Client | `client` | `REACT_APP_API_URL` (the server's address ending in `/graphql`), `REACT_APP_STRIPE_PK` |
+| Accounts | `login`, `getUser`, `getAllUsers` | `createUser`, `generateToken`, `updateProfile`, `deleteAccount`, `makeManager`, `blockUser` |
+| Hotels | `searchHotels`, `getAllHotels`, `getHotel`, `getHotelByID` | `addHotel`, `updateHotel`, `deleteHotel` |
+| Rooms | `getRoom`, `getAllRooms`, `getAvailableRooms` | `addRoom`, `updateRoom`, `deleteRoom` |
+| Bookings | `getBooking`, `getAllBookings`, `getUserBookings`, `getHotelBookings`, `getRoomBookings` | `addBooking`, `cancelBooking`, `payAmount` |
 
-The client's build settings are in `client/vercel.json`. Redeploy a project after changing its variables. MongoDB Atlas must allow connections from any IP address (`0.0.0.0/0`), because Vercel does not use fixed ones.
+Open `/graphql` in a browser to explore them with GraphiQL.
 
-### CI and CD
+</details>
 
-GitHub Actions has separate workflows for each part, and they only run when that part changes:
+## Deployment
 
-| Workflow | Runs on | What it does |
+Both parts run on Vercel, as two projects from this repository:
+
+| Project | Root directory | Variables |
 | --- | --- | --- |
-| `client-ci.yml` | Pull requests | Type-checks and builds the client |
-| `server-ci.yml` | Pull requests | Type-checks, tests and builds the server |
-| `client-cd.yml`, `server-cd.yml` | Merges to `Master` | Runs the same checks, waits for the Vercel deployment, then checks that the live site or API answers |
+| [Website](https://booking-application-ochre.vercel.app) | `client` | `REACT_APP_API_URL`, `REACT_APP_STRIPE_PK` |
+| [API](https://booking-application-api.vercel.app) | `server` | `MONGO_URL`, `STRIPE_SK`, `JWT_SECRET` |
 
-Vercel does the deploying: it makes a preview for each pull request and updates the live site after each merge to `Master`. Its build runs the type checks and the server tests as well, so code that fails them does not go live. No secrets are needed on GitHub.
+Redeploy a project after changing its variables. MongoDB Atlas must allow `0.0.0.0/0`, because Vercel does not use fixed IP addresses.
 
-## Known issues and next steps
+**What happens to a change**
 
-This was built as a learning project. Before it could handle real bookings it would need:
+1. A pull request runs the checks for the part it changes (`client-ci.yml`, `server-ci.yml`) and gets a preview on Vercel.
+2. Merging to `Master` deploys it. Vercel's build runs the type checks and the server tests, so failing code does not go live.
+3. `client-cd.yml` and `server-cd.yml` wait for the deployment, then check that the live website, or the API and its database, answer.
 
-- **A new Stripe test key.** An old one is still in the git history, so it should be rolled in the Stripe dashboard.
-- **Limits on login attempts**, to slow down password guessing.
-- **Stripe Payment Intents.** The Charges API with card tokens is legacy. Payment Intents with Stripe Elements supports 3D Secure and is Stripe's current recommendation.
-- **Automated browser tests** for the booking and payment flow.
+## Known limits
+
+- The server only refuses a second booking of a room for exactly the same dates, so overlapping bookings are possible
+- Cancelling a paid booking does not refund it
+- Payments use Stripe's older Charges API, which does not support 3D Secure. Payment Intents would.
+- Login attempts are not limited
+- The browser flows have no automated tests in this repository
 
 ## Author
 
-**Osama Ayub**, Full-Stack Developer. [Portfolio](https://osamaayubdev.vercel.app) · [GitHub](https://github.com/osamaayub)
+**Osama Ayub**, Full-Stack Software Engineer
+
+[Portfolio](https://osamaayubdev.vercel.app) · [GitHub](https://github.com/osamaayub)
