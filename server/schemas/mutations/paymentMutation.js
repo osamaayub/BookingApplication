@@ -1,20 +1,20 @@
 const graphql = require('graphql')
-const { UserType, AuthType, HotelType, BookingType, PeopleType } = require("../Type.js")
+const { BookingType } = require("../Type.js")
 const User = require("../../models/User.js")
 const Booking = require("../../models/Booking.js")
-const Stripe = require('stripe');
-const dotenv = require('dotenv')
-
-dotenv.config()
-const stripe = new Stripe(process.env.STRIPE_SK);
+const { CURRENCY, getStripe } = require('../../utils/payment.js')
 
 const {
     GraphQLID,
-    GraphQLInt,
-    GraphQLString,
-    GraphQLList,
     GraphQLNonNull,
 } = graphql
+
+// Card errors are written for the customer; anything else is logged and kept private.
+const paymentError = (e) => {
+    if (e.type === 'StripeCardError') return new Error(e.message)
+    console.error('Stripe error:', e.type, e.code, e.message)
+    return new Error("Payment failed.")
+}
 
 const payAmount = { // For payment
     type: BookingType,
@@ -25,48 +25,40 @@ const payAmount = { // For payment
     },
     async resolve(parent, args) {
         if (!args.tokenId) throw new Error("Token ID is not given.");
+        const stripe = getStripe()
         const booking = await Booking.findById(args.bookingId)
         const user = await User.findById(args.bookedBy)
 
         if (!user || !booking) throw new Error("No booking or user found.");
+        if (String(booking.bookedBy) !== String(user._id)) throw new Error("This booking belongs to another user.")
+        if (booking.paid) throw new Error("This booking is already paid.")
 
-        const customer = await stripe.customers.create({
-            email: user.email,
-            source: args.tokenId
-        }).catch(e => {
-            throw new Error("Payment failed.");
-        })
+        // Same booking and card token means the same payment, so a repeated request cannot charge twice.
+        const key = `booking-${booking._id}-${args.tokenId}`
 
-        const charge = await stripe.charges.create({
-            amount: booking.amount * 100,
-            currency: 'INR',
-            customer: customer.id,
-            receipt_email: user.email,
-            description: "Transaction",
-        }, { idempotencyKey: Math.round(Math.random() * 10000) })
-            .catch(e => {
-                throw new Error("Payment failed.");
-            })
+        let charge
+        try {
+            const customer = await stripe.customers.create({
+                email: user.email,
+                source: args.tokenId
+            }, { idempotencyKey: `${key}-customer` })
 
-        if (charge) {
-            let res = await Booking.findByIdAndUpdate(args.bookingId,
-                {
-                    from: booking.from,
-                    to: booking.to,
-                    days: booking.days,
-                    roomNumber: booking.roomNumber,
-                    amount: booking.amount,
-                    numOfPeople: booking.numOfPeople,
-                    location: booking.location,
-                    bookedBy: booking.bookedBy,
-                    people: booking.people,
-                    room: booking.room,
-                    hotel: booking.hotel,
-                    paid: true
-                }, { new: true })
-            return res
+            charge = await stripe.charges.create({
+                amount: Math.round(booking.amount * 100),
+                currency: CURRENCY,
+                customer: customer.id,
+                receipt_email: user.email,
+                description: `Booking ${booking._id}`,
+                metadata: { bookingId: String(booking._id) },
+            }, { idempotencyKey: `${key}-charge` })
         }
-        else throw new Error("Payment failed.")
+        catch (e) {
+            throw paymentError(e)
+        }
+
+        if (!charge.paid) throw new Error("Payment failed.")
+
+        return Booking.findByIdAndUpdate(args.bookingId, { paid: true, chargeId: charge.id }, { new: true })
     }
 }
 

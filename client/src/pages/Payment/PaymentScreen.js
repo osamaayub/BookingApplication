@@ -9,6 +9,7 @@ import { toast } from 'react-toastify'
 import Loader from "../../components/Loaders/Loader"
 import StripeCheckout from 'react-stripe-checkout';
 import { MAKE_PAYMENT } from '../../graphql/mutations/paymentMutation'
+import { CURRENCY, STRIPE_PK, getTotals } from '../../utils/payment'
 
 const PaymentScreen = (props) => {
     const { user, room, booking, bookingExists } = props
@@ -17,103 +18,71 @@ const PaymentScreen = (props) => {
     const [payAmount] = useMutation(MAKE_PAYMENT)
 
     const [loading, setLoading] = useState(false)
-    
-    const handleBook = () => {
-        setLoading(true)
-        if (bookingExists) {
-            navigate(`/bookings`)
-            return
-        }
-        addBooking({
+    // Kept so that retrying after a declined card pays this booking instead of creating another.
+    const [savedId, setSavedId] = useState(booking.id)
+    const totals = getTotals(booking, bookingExists)
+
+    const showError = (err) => {
+        setLoading(false)
+        toast.error(err.message, {
+            autoClose: 5500,
+            pauseOnHover: true
+        })
+    }
+
+    const saveBooking = async () => {
+        if (savedId) return savedId
+        const res = await addBooking({
             variables: {
                 from: booking.from,
                 to: booking.to,
                 roomNumbers: booking.roomNumbers,
                 bookedBy: booking.bookedBy,
-                paid: booking.paid,
-                amount: booking.amount + 20,
+                paid: false,
+                amount: totals.total,
                 people: booking.people,
                 room: booking.room,
                 hotel: booking.hotel
             }
-        }).then(res => {
-            let newBooking = booking
-            newBooking['id'] = res.data.addBooking.id
-            navigate(`/payment/${room.hotel.id}/${room.id}/3`, { state: newBooking })
         })
-            .catch(err => {
-                setLoading(false)
-                toast.error(err, {
-                    autoClose: 5500,
-                    pauseOnHover: true
-                })
-            })
+        setSavedId(res.data.addBooking.id)
+        return res.data.addBooking.id
     }
 
-    const onToken = (token) => {
+    const showConfirmation = (id, paid) => {
+        navigate(`/payment/${room.hotel.id}/${room.id}/3`, {
+            state: { ...booking, id, paid, amount: totals.total }
+        })
+    }
+
+    const handleBook = async () => {
         setLoading(true)
         if (bookingExists) {
-            payAmount({
+            navigate(`/bookings`)
+            return
+        }
+        try {
+            showConfirmation(await saveBooking(), false)
+        } catch (err) {
+            showError(err)
+        }
+    }
+
+    const onToken = async (token) => {
+        setLoading(true)
+        try {
+            const id = await saveBooking()
+            await payAmount({
                 variables: {
                     tokenId: token.id,
-                    bookingId: booking.id,
-                    bookedBy: booking.bookedBy.id
+                    bookingId: id,
+                    // A saved booking holds the whole user, a new one only the ID.
+                    bookedBy: booking.bookedBy.id || booking.bookedBy
                 }
-            }).then(res => {
-                setLoading(false)
-                let newBooking = booking
-                newBooking['id'] = res.data.payAmount.id
-                newBooking['paid'] = true
-                navigate(`/payment/${room.hotel.id}/${room.id}/3`, { state: newBooking })
-            }).catch(err => {
-                setLoading(false)
-                toast.error(err.message, {
-                    autoClose: 5500,
-                    pauseOnHover: true
-                })
             })
-        }
-        else {
-            addBooking({
-                variables: {
-                    from: booking.from,
-                    to: booking.to,
-                    roomNumbers: booking.roomNumbers,
-                    bookedBy: booking.bookedBy,
-                    paid: booking.paid,
-                    amount: booking.amount + 20,
-                    people: booking.people,
-                    room: booking.room,
-                    hotel: booking.hotel
-                }
-            }).then(res => {
-                payAmount({
-                    variables: {
-                        tokenId: token.id,
-                        bookingId: res.data.addBooking.id,
-                        bookedBy: booking.bookedBy
-                    }
-                }).then(res => {
-                    setLoading(false)
-                    let newBooking = booking
-                    newBooking['id'] = res.data.payAmount.id
-                    newBooking['paid'] = true
-                    navigate(`/payment/${room.hotel.id}/${room.id}/3`, { state: newBooking })
-                }).catch(err => {
-                    setLoading(false)
-                    toast.error(err.message, {
-                        autoClose: 5500,
-                        pauseOnHover: true
-                    })
-                })
-            })
-                .catch(err => {
-                    setLoading(false)
-                    toast.error(err.message, {
-                        autoClose: 5500,
-                        pauseOnHover: true
-                    })
-                })
+            showConfirmation(id, true)
+        } catch (err) {
+            showError(err)
         }
     }
 
@@ -154,27 +123,27 @@ const PaymentScreen = (props) => {
                                 Price (Each room): <span>Rs. {room.price}</span>
                             </Text>
                             <Text className="small">
-                                Total Cost: <span>Rs. {booking.amount}</span>
+                                Total Cost: <span>Rs. {totals.rooms}</span>
                             </Text>
                         </div>
                         <div className="section">
                             <Text>Payment Info</Text>
                             <Text className="small">
-                                Room(s) Cost: <span>Rs. {booking.amount}</span>
+                                Room(s) Cost: <span>Rs. {totals.rooms}</span>
                             </Text>
                             <Text className="small">
-                                Tax: <span>Rs. {20}</span>
+                                Tax: <span>Rs. {totals.tax}</span>
                             </Text>
                             <Text className="small">
                                 Total Cost: 
-                                <span>Rs. {booking.amount + 20}</span>
+                                <span>Rs. {totals.total}</span>
                             </Text>
                             <StripeCheckout
                                 token={onToken}
-                                stripeKey="pk_test_51Hr13fE7BvSkBO4prE35EeVzyGVKfQCPfpfcOZZkSLfa4jfONQeEOrd9A4wFIERlRXuVpBu3NYVm1YwCrFfY0gs400dAaCrTp0"
+                                stripeKey={STRIPE_PK}
                                 name=""
-                                currency='USD'
-                                amount={(booking.amount + 20) * 100}
+                                currency={CURRENCY}
+                                amount={totals.total * 100}
                             />
                             <Text className="small" style={{ marginTop: '16px', color: 'grey' }}>
                                 *You can also pay later
