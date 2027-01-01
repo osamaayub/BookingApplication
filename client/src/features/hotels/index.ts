@@ -1,0 +1,5 @@
+export { GET_HOTEL } from './api/hotel.api'
+export { DELETE_ROOM, GET_ROOM } from './api/room.api'
+export { HotelModal } from './components/HotelModal'
+export { RoomModal } from './components/RoomModal'
+export { HotelPage } from './pages/HotelPage'
