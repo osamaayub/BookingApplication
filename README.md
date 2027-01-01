@@ -125,9 +125,20 @@ npm install
 npm start
 ```
 
-The client's API address is set in `client/src/index.js` (`uri`). Change it to `http://localhost:8080/graphql` to use your local server. The Stripe publishable key can be set with `REACT_APP_STRIPE_PK` in `client/.env`. It must come from the same Stripe account as the server's `STRIPE_SK`.
+The client uses the API at `REACT_APP_API_URL`. Set it to `http://localhost:8080/graphql` in `client/.env` to use your local server. The Stripe publishable key can be set with `REACT_APP_STRIPE_PK` in `client/.env`. It must come from the same Stripe account as the server's `STRIPE_SK`.
 
 > Create React App 4 needs `NODE_OPTIONS=--openssl-legacy-provider` on Node 17 and newer.
+
+### Deploying to Vercel
+
+Import the repository twice, as two projects:
+
+| Project | Root Directory | Environment variables |
+| --- | --- | --- |
+| Server | `server` | `MONGO_URL`, `STRIPE_SK` |
+| Client | `client` | `REACT_APP_API_URL` (the server's address ending in `/graphql`), `REACT_APP_STRIPE_PK` |
+
+The client's build settings are in `client/vercel.json`. Redeploy a project after changing its variables. MongoDB Atlas must allow connections from any IP address (`0.0.0.0/0`), because Vercel does not use fixed ones.
 
 ## Known issues and next steps
 
