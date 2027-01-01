@@ -1,6 +1,6 @@
 import { GraphQLID, GraphQLInt, GraphQLList, GraphQLNonNull, GraphQLString } from 'graphql'
 import { AvailableHotelType, field, GraphQLDate, HotelType, idArgs, type IdArgs } from '../../graphql'
-import { requireHotelManager, requireSelf } from '../../security'
+import { requireHotelManager, requireSelf, requireUser } from '../../security'
 import * as hotelService from './hotel.service'
 
 export const hotelQueries = {
@@ -8,7 +8,8 @@ export const hotelQueries = {
     getHotel: field<IdArgs>({
         type: HotelType,
         args: idArgs,
-        resolve(parent, { id }) {
+        async resolve(parent, { id }, req) {
+            await requireUser(req)
             if (!id) throw new Error('Manager ID is required.')
             return hotelService.findHotelOfManager(id)
         }
@@ -17,7 +18,8 @@ export const hotelQueries = {
     getHotelByID: field<IdArgs>({
         type: HotelType,
         args: idArgs,
-        resolve(parent, { id }) {
+        async resolve(parent, { id }, req) {
+            await requireUser(req)
             if (!id) throw new Error('Hotel ID is required.')
             return hotelService.findHotel(id)
         }
@@ -31,7 +33,8 @@ export const hotelQueries = {
             to: { type: new GraphQLNonNull(GraphQLDate) },
             occupancy: { type: new GraphQLNonNull(GraphQLInt) }
         },
-        resolve(parent, search) {
+        async resolve(parent, search, req) {
+            await requireUser(req)
             if (!search.location || !search.occupancy) throw new Error('Data is not sufficient.')
             return hotelService.searchHotels(search)
         }
@@ -39,7 +42,10 @@ export const hotelQueries = {
 
     getAllHotels: field({
         type: new GraphQLList(HotelType),
-        resolve: () => hotelService.listHotels()
+        async resolve(parent, args, req) {
+            await requireUser(req)
+            return hotelService.listHotels()
+        }
     })
 }
 

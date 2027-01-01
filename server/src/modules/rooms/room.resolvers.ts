@@ -7,7 +7,8 @@ export const roomQueries = {
     getRoom: field<IdArgs>({
         type: RoomType,
         args: idArgs,
-        resolve(parent, { id }) {
+        async resolve(parent, { id }, req) {
+            await requireUser(req)
             if (!id) throw new Error('Room ID is required.')
             return roomService.getRoom(id)
         }
@@ -21,7 +22,8 @@ export const roomQueries = {
             to: { type: new GraphQLNonNull(GraphQLDate) },
             occupancy: { type: new GraphQLNonNull(GraphQLInt) }
         },
-        resolve(parent, search) {
+        async resolve(parent, search, req) {
+            await requireUser(req)
             if (!search.hotelId || !search.occupancy) throw new Error('Data is not sufficient.')
             return roomService.findAvailableRooms(search)
         }
@@ -31,7 +33,10 @@ export const roomQueries = {
     getAllRooms: field<IdArgs>({
         type: new GraphQLList(RoomType),
         args: idArgs,
-        resolve: (parent, { id }) => roomService.listHotelRooms(id)
+        async resolve(parent, { id }, req) {
+            await requireUser(req)
+            return roomService.listHotelRooms(id)
+        }
     })
 }
 
