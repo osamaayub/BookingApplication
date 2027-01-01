@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: Arial, Helvetica, sans-serif;
+  --color-brand: #ff6e29;
+  --color-line: #d8d8d8;
+  --color-field: #b6b6b6;
+  --color-done: #00d892;
+  --shadow-box: 5px 6px 20px 3px #66666682;
+  --shadow-card: 2px 3px 7px 0 #66666682;
+  --shadow-soft: 0 0 10px #bbbbbb;
+  --animate-slide: slide 800ms;
+  --animate-fade: fade 400ms both;
+
+  @keyframes slide {
+    from { opacity: 0; transform: translateY(-200px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fade {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@layer base {
+  html { line-height: normal; }
+  button, select, [role="button"] { cursor: pointer; }
+  input[type="number"] { appearance: textfield; }
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+  ::-webkit-scrollbar { width: 0; }
+}
+
+/* Parts drawn by libraries, which cannot take class names directly. */
+@layer components {
+  .react-datepicker-wrapper { display: block; width: 100%; }
+  .Toastify__toast-container { z-index: 99999999; }
+}
