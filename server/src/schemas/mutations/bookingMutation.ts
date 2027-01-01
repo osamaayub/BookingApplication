@@ -2,6 +2,7 @@ import { GraphQLBoolean, GraphQLID, GraphQLInt, GraphQLList, GraphQLNonNull } fr
 import Booking from '../../models/Booking'
 import Hotel from '../../models/Hotel'
 import Room from '../../models/Room'
+import { requireBookingAccess, requireSelf, requireUser } from '../../utils/access'
 import { bookingTotal } from '../../utils/payment'
 import { field, type IdArgs } from '../field'
 import GraphQLDate from '../GraphQLDate'
@@ -34,11 +35,13 @@ export const addBooking = field<AddBookingArgs>({
         room: { type: new GraphQLNonNull(GraphQLID) },
         hotel: { type: new GraphQLNonNull(GraphQLID) }
     },
-    async resolve(parent, args) {
+    async resolve(parent, args, req) {
+        const user = await requireSelf(req, args.bookedBy)
         const hotel = await Hotel.findById(args.hotel)
         if (!hotel) throw new Error('Hotel ID is wrong.')
         const room = await Room.findById(args.room)
-        if (!room) throw new Error('Room ID is wrong.')
+        // The hotel's manager gets access to the booking, so the room has to belong to that hotel.
+        if (!room || !room.hotel.equals(hotel._id)) throw new Error('Room ID is wrong.')
 
         // The price comes from the room, never from the request.
         const amount = bookingTotal(room.price, args.roomNumbers.length)
@@ -59,7 +62,7 @@ export const addBooking = field<AddBookingArgs>({
             amount,
             numOfPeople: people.children + people.adults,
             location: hotel.location,
-            bookedBy: args.bookedBy,
+            bookedBy: user._id,
             people,
             room: args.room,
             hotel: args.hotel
@@ -73,9 +76,11 @@ export const addBooking = field<AddBookingArgs>({
 export const cancelBooking = field<IdArgs>({
     type: BookingType,
     args: { id: { type: new GraphQLNonNull(GraphQLID) } },
-    async resolve(parent, { id }) {
+    async resolve(parent, { id }, req) {
+        await requireUser(req)
         const booking = await Booking.findById(id)
         if (!booking) throw new Error('Booking not found.')
+        await requireBookingAccess(req, booking)
         await Room.updateOne({ _id: booking.room }, { $pull: { bookings: booking._id } })
         await Booking.deleteOne({ _id: booking._id })
         return booking

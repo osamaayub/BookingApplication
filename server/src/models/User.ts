@@ -6,10 +6,6 @@ export interface IUser {
     email: string
     password: string
     dob: Date
-    accessToken: string
-    refreshToken: string
-    accessTokenExp: string
-    refreshTokenExp: string
     isAdmin: boolean
     isManager: boolean
     isBlocked: boolean
@@ -24,10 +20,6 @@ const UserSchema = new Schema<IUser>({
     email: String,
     password: String,
     dob: Date,
-    accessToken: String,
-    refreshToken: String,
-    accessTokenExp: String,
-    refreshTokenExp: String,
     isAdmin: { type: Boolean, default: false },
     isManager: { type: Boolean, default: false },
     isBlocked: { type: Boolean, default: false },

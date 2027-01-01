@@ -20,23 +20,3 @@ query($email: String!, $password: String!){
   }
 }
 `
-
-export const GET_USER: TypedDocumentNode<{ getUser: User | null }, { id: string }> = gql`
-query($id: ID!){
-  getUser(id: $id){
-    id
-    name
-    username
-    dob
-    email
-    accessToken
-    refreshToken
-    accessTokenExp
-    refreshTokenExp
-    isAdmin
-    isManager
-    isBlocked
-    joined
-  }
-}
-`

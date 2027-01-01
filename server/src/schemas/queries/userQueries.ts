@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs'
 import { GraphQLID, GraphQLList, GraphQLNonNull, GraphQLString } from 'graphql'
 import User from '../../models/User'
+import { checkNotBlocked, requireAdmin, requireSelfOrAdmin } from '../../utils/access'
 import { withTokens } from '../../utils/session'
 import { field, type IdArgs } from '../field'
 import { UserType } from '../Type'
@@ -20,6 +21,7 @@ export const login = field<LoginArgs>({
         const user = await User.findOne({ email })
         if (!user) throw new Error('User does not exist.')
         if (!await bcrypt.compare(password, user.password)) throw new Error('Password is incorrect.')
+        checkNotBlocked(user)
         return withTokens(user)
     }
 })
@@ -27,14 +29,16 @@ export const login = field<LoginArgs>({
 export const getUser = field<IdArgs>({
     type: UserType,
     args: { id: { type: new GraphQLNonNull(GraphQLID) } },
-    resolve(parent, { id }, req) {
-        // The client refreshes its token when it sees this exact message.
-        if (!req.isAuth) throw new Error('Unauthenticated user!')
+    async resolve(parent, { id }, req) {
+        await requireSelfOrAdmin(req, id)
         return User.findById(id)
     }
 })
 
 export const getAllUsers = field({
     type: new GraphQLList(UserType),
-    resolve: () => User.find({ isManager: false })
+    async resolve(parent, args, req) {
+        await requireAdmin(req)
+        return User.find({ isManager: false })
+    }
 })

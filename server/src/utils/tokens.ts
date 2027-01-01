@@ -1,27 +1,42 @@
 import jwt from 'jsonwebtoken'
 
-interface TokenPayload {
-    email: string
-}
-
-const ACCESS_SECRET = 'accessToken'
-const REFRESH_SECRET = 'refreshToken'
+type TokenType = 'access' | 'refresh'
 
 export const ACCESS_TOKEN_EXP = '4h'
 export const REFRESH_TOKEN_EXP = '7d'
 
-export const createTokens = (email: string) => ({
-    accessToken: jwt.sign({ email }, ACCESS_SECRET, { expiresIn: ACCESS_TOKEN_EXP }),
-    refreshToken: jwt.sign({ email }, REFRESH_SECRET, { expiresIn: REFRESH_TOKEN_EXP })
+const MIN_SECRET_LENGTH = 32
+
+const getSecret = (): string => {
+    const secret = process.env.JWT_SECRET
+    if (!secret || secret.length < MIN_SECRET_LENGTH) {
+        console.error(`JWT_SECRET must be set to at least ${MIN_SECRET_LENGTH} random characters, so nobody can log in.`)
+        throw new Error('Logging in is not set up on the server.')
+    }
+    return secret
+}
+
+const sign = (userId: string, type: TokenType, expiresIn: string): string =>
+    jwt.sign({ type }, getSecret(), { subject: userId, expiresIn })
+
+/** Returns the user ID in a token, or throws when the token is not valid or is of the other type. */
+const read = (token: string, type: TokenType): string => {
+    const payload = jwt.verify(token, getSecret(), { algorithms: ['HS256'] })
+    if (typeof payload === 'string' || payload.type !== type || !payload.sub) throw new Error('Wrong token.')
+    return payload.sub
+}
+
+// Tokens hold the user's ID rather than the email, which the user can change.
+export const createTokens = (userId: string) => ({
+    accessToken: sign(userId, 'access', ACCESS_TOKEN_EXP),
+    refreshToken: sign(userId, 'refresh', REFRESH_TOKEN_EXP)
 })
 
-/** Returns the email in the token, or throws when the token is not valid. */
-export const readAccessToken = (token: string): string =>
-    (jwt.verify(token, ACCESS_SECRET) as TokenPayload).email
+export const readAccessToken = (token: string): string => read(token, 'access')
 
 export const readRefreshToken = (token: string): string => {
     try {
-        return (jwt.verify(token, REFRESH_SECRET) as TokenPayload).email
+        return read(token, 'refresh')
     } catch {
         throw new Error('Unauthorized!')
     }
