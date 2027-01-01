@@ -151,6 +151,18 @@ Import the repository twice, as two projects:
 
 The client's build settings are in `client/vercel.json`. Redeploy a project after changing its variables. MongoDB Atlas must allow connections from any IP address (`0.0.0.0/0`), because Vercel does not use fixed ones.
 
+### CI and CD
+
+GitHub Actions has separate workflows for each part, and they only run when that part changes:
+
+| Workflow | Runs on | What it does |
+| --- | --- | --- |
+| `client-ci.yml` | Pull requests | Type-checks and builds the client |
+| `server-ci.yml` | Pull requests | Type-checks, tests and builds the server |
+| `client-cd.yml`, `server-cd.yml` | Merges to `Master` | Runs the same checks, deploys to Vercel, then checks that the live site or API answers |
+
+Deploying needs a `VERCEL_TOKEN` repository secret. Vercel still makes a preview for each pull request, but its own `Master` deployments are turned off in the two `vercel.json` files, so code that fails the checks is not deployed.
+
 ## Known issues and next steps
 
 This was built as a learning project. Before it could handle real bookings it would need:
