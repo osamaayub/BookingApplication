@@ -26,11 +26,17 @@
 
 ![Home page with a wall of room keys and the hotel search](docs/screenshots/home.png)
 
-![Picking rooms by their keys](docs/screenshots/hotel.png)
-
-| Search results | Checkout |
+| Log in | Create an account |
 | --- | --- |
-| ![Hotels found in Islamabad](docs/screenshots/search.png) | ![Checkout with the booking and its total](docs/screenshots/checkout.png) |
+| ![Login page beside a hotel at night with a few lit windows](docs/screenshots/login.png) | ![Filled in sign-up page, with the hotel lit up and its door open](docs/screenshots/register.png) |
+
+| Search results | Picking rooms by their keys |
+| --- | --- |
+| ![Hotels found in Islamabad](docs/screenshots/search.png) | ![Rooms of a hotel with free, picked and taken keys](docs/screenshots/hotel.png) |
+
+| Checkout | Your bookings |
+| --- | --- |
+| ![Checkout with the booking and its total](docs/screenshots/checkout.png) | ![Coming bookings with their keys and payment status](docs/screenshots/bookings.png) |
 
 ![Manager dashboard with today's keys, earnings and rooms](docs/screenshots/dashboard.png)
 
