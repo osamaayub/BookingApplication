@@ -16,12 +16,13 @@ const to = '2027-01-03T00:00:00.000Z'
 
 test('search only looks in the requested place and subtracts booked rooms', async () => {
     let filter: unknown
+    stub(User, 'findById', async () => manager)
     stub(Hotel, 'find', (f: unknown) => { filter = f; return { collation: async () => [hotel] } })
     stub(Booking, 'find', async () => [
         new Booking({ hotel: hotel._id, roomNumbers: [1, 2] }),
         new Booking({ hotel: hotel._id, roomNumbers: [2] })
     ])
-    const res = await graphql(schema, `{ searchHotels(location: "Lahore", from: "${from}", to: "${to}", occupancy: 2) { hotel { name } rooms } }`)
+    const res = await graphql(schema, `{ searchHotels(location: "Lahore", from: "${from}", to: "${to}", occupancy: 2) { hotel { name } rooms } }`, null, { userId: 'm' })
     assert.equal(res.errors, undefined)
     assert.deepEqual(filter, { location: 'Lahore' })
     assert.deepEqual(JSON.parse(JSON.stringify(res.data)), { searchHotels: [{ hotel: { name: 'H' }, rooms: 2 }] })

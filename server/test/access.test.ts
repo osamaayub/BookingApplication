@@ -40,7 +40,7 @@ beforeEach(() => {
     stub(Hotel, 'findById', async () => hotel)
     stub(Hotel, 'findByIdAndUpdate', async () => hotel)
     stub(Hotel, 'findOne', async (filter: { manager: unknown }) => (String(filter.manager) === String(hotel.manager) ? hotel : null))
-    stub(Hotel, 'find', async () => [hotel])
+    stub(Hotel, 'find', () => Object.assign(Promise.resolve([hotel]), { collation: async () => [hotel] }))
     stub(Room, 'findById', async () => room)
     stub(Room, 'findByIdAndUpdate', async () => room)
     stub(Room, 'findOne', async () => null)
@@ -54,10 +54,18 @@ const message = (res: ExecutionResult) => res.errors?.[0].message
 const run = (source: string, user?: typeof guest) => graphql(schema, source, null, { userId: user && String(user._id) })
 
 const roomDetails = 'name: "N", description: "D", occupancy: 2, price: 100'
+const search = 'from: "2027-02-01T00:00:00.000Z", to: "2027-02-02T00:00:00.000Z", occupancy: 1'
 const hotelDetails = 'name: "N", description: "D", totalRooms: 5, location: "L"'
 
 /** Each operation that needs a login, with who may and who may not use it. */
 const operations: Record<string, { call: () => string; allowed: (typeof guest)[]; refused: (typeof guest)[] }> = {
+    getHotel: { call: () => `{ getHotel(id: "${manager._id}") { id } }`, allowed: users, refused: [] },
+    getHotelByID: { call: () => `{ getHotelByID(id: "${hotel._id}") { id } }`, allowed: users, refused: [] },
+    searchHotels: { call: () => `{ searchHotels(location: "L", ${search}) { rooms } }`, allowed: users, refused: [] },
+    getAllHotels: { call: () => '{ getAllHotels { id } }', allowed: users, refused: [] },
+    getRoom: { call: () => `{ getRoom(id: "${room._id}") { id } }`, allowed: users, refused: [] },
+    getAvailableRooms: { call: () => `{ getAvailableRooms(hotelId: "${hotel._id}", ${search}) { roomNumbers } }`, allowed: users, refused: [] },
+    getAllRooms: { call: () => `{ getAllRooms(id: "${hotel._id}") { id } }`, allowed: users, refused: [] },
     getUser: { call: () => `{ getUser(id: "${guest._id}") { id } }`, allowed: [guest, admin], refused: [stranger, manager] },
     getAllUsers: { call: () => '{ getAllUsers { id } }', allowed: [admin], refused: [guest, manager] },
     getBooking: { call: () => `{ getBooking(id: "${booking._id}") { id } }`, allowed: [guest, manager, admin], refused: [stranger, rival] },
@@ -88,7 +96,7 @@ const operations: Record<string, { call: () => string; allowed: (typeof guest)[]
     payAmount: { call: () => `mutation { payAmount(tokenId: "t", bookingId: "${booking._id}", bookedBy: "${guest._id}") { id } }`, allowed: [], refused: [stranger, manager] }
 }
 
-const open = ['login', 'createUser', 'generateToken', 'requestPasswordReset', 'resetPassword', 'getHotel', 'getHotelByID', 'searchHotels', 'getAllHotels', 'getRoom', 'getAvailableRooms', 'getAllRooms']
+const open = ['login', 'createUser', 'generateToken', 'requestPasswordReset', 'resetPassword']
 
 test('every query and mutation is either public on purpose or tested here', () => {
     const fields = [schema.getQueryType(), schema.getMutationType()].flatMap(type => Object.keys(type!.getFields()))
@@ -122,12 +130,12 @@ test('a booking cannot pair a room with another hotel', async () => {
 
 test("hotels never show their manager's private details, even ones saved by older versions", async () => {
     const old = User.hydrate({ ...manager.toObject(), accessToken: 'stolen', refreshToken: 'stolen' })
-    stub(User, 'findById', async () => old)
-    const res = await run('{ getAllHotels { manager { name email dob isBlocked accessToken refreshToken } } }')
+    stub(User, 'findById', async (id: unknown) => (String(id) === String(guest._id) ? guest : old))
+    const res = await run('{ getAllHotels { manager { name email dob isBlocked accessToken refreshToken } } }', guest)
     assert.deepEqual(JSON.parse(JSON.stringify(res.data)).getAllHotels[0].manager,
         { name: 'Manager', email: 'manager@example.com', dob: null, isBlocked: null, accessToken: null, refreshToken: null })
     assert.match(message(await run('{ getAllHotels { manager { password } } }')) ?? '', /Cannot query field "password"/)
-    assert.equal(message(await run('{ getAllHotels { rooms { bookings { id } } } }')), 'Unauthenticated user!')
+    assert.equal(message(await run('{ getAllHotels { rooms { bookings { id } } } }', guest)), 'You are not allowed to do this.')
 })
 
 test('signing up returns tokens that work, without saving them', async () => {

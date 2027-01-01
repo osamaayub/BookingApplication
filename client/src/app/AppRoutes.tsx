@@ -15,9 +15,6 @@ const ProfilePage = lazy(async () => ({ default: (await import('@/features/profi
 export const AppRoutes = () => (
   <Suspense fallback={<PageLoader />}>
     <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/explore/:location/:checkIn/:checkOut/:people" element={<ExplorePage />} />
-      <Route path="/hotel/:id" element={<HotelPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -27,6 +24,9 @@ export const AppRoutes = () => (
         <Route path="/dashboard" element={<DashboardPage />} />
       </Route>
       <Route element={<SignedIn />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/explore/:location/:checkIn/:checkOut/:people" element={<ExplorePage />} />
+        <Route path="/hotel/:id" element={<HotelPage />} />
         <Route path="/payment/:hotelId/:roomId/:step" element={<PaymentPage />} />
         <Route path="/bookings" element={<BookingsPage />} />
         <Route path="/profile" element={<ProfilePage />} />

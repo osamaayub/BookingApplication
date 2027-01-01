@@ -6,11 +6,11 @@ import { Field, Input } from '@/components/ui'
 import { REGISTER_USER } from '../api/auth.api'
 import { AuthForm } from '../components/AuthForm'
 import { PasswordField } from '../components/PasswordField'
-import { useNextPage } from '../utils/useNextPage'
+import { useSignIn } from '../utils/useSignIn'
 
 export const RegisterPage = () => {
   usePageTitle('Create an account')
-  const { isBooking, signIn } = useNextPage()
+  const signIn = useSignIn()
   const [createUser] = useMutation(REGISTER_USER)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -37,7 +37,7 @@ export const RegisterPage = () => {
   return (
     <AuthForm
       title="Create an account"
-      intro={isBooking ? 'Create an account to finish your booking. Your rooms and dates are kept.' : 'Book rooms, and see or cancel your bookings in one place.'}
+      intro="Find hotels, book rooms, and see your bookings in one place."
       action="Create account"
       values={[form.name, form.username, form.email, dob, form.password]}
       loading={loading}

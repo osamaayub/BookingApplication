@@ -6,11 +6,11 @@ import { Field, Input } from '@/components/ui'
 import { LOGIN_USER } from '../api/auth.api'
 import { AuthForm } from '../components/AuthForm'
 import { PasswordField } from '../components/PasswordField'
-import { useNextPage } from '../utils/useNextPage'
+import { useSignIn } from '../utils/useSignIn'
 
 export const LoginPage = () => {
   usePageTitle('Log in')
-  const { isBooking, signIn } = useNextPage()
+  const signIn = useSignIn()
   const [login] = useLazyQuery(LOGIN_USER, { fetchPolicy: 'network-only' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -31,7 +31,7 @@ export const LoginPage = () => {
   return (
     <AuthForm
       title="Log in"
-      intro={isBooking ? 'Log in to finish your booking. Your rooms and dates are kept.' : undefined}
+      intro="Find hotels and book rooms with your account."
       action="Log in"
       values={[form.email, form.password]}
       loading={loading}

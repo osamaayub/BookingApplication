@@ -38,7 +38,6 @@ export const RoomSection = ({ room, hotelId, free, stay }: Props) => {
       room: room.id,
       hotel: hotelId
     }
-    // Visitors without a session log in first, and then continue there.
     navigate(`/payment/${hotelId}/${room.id}/1`, { state: draft })
   }
 

@@ -39,7 +39,6 @@
 ## Features
 
 **For guests**
-- Browse and search without an account, and log in only to book
 - Search hotels by location, dates and number of guests
 - Change dates on the hotel page, and pick the exact rooms by their keys
 - Book in three steps, and pay by card or later
@@ -52,7 +51,7 @@
 - See every booking of the hotel
 
 **Security**
-- Searching hotels is public. Everything else checks who is calling: users reach only their own data, and managers change only their own hotel.
+- Everything needs an account, and the server checks who is calling: users reach only their own data, and managers change only their own hotel.
 - Short-lived access tokens that the website renews by itself
 - Hashed passwords that never leave the server
 - Forgotten passwords are replaced with an emailed link that works once, for 30 minutes, and signs out every older session

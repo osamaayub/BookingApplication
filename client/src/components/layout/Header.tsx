@@ -19,7 +19,6 @@ export const Header = () => {
     { name: 'Account', path: '/profile' },
     { name: 'Log out', path: '/logout' }
   ] : [
-    { name: 'Find a hotel', path: '/' },
     { name: 'Log in', path: '/login' },
     { name: 'Create an account', path: '/register' }
   ]
