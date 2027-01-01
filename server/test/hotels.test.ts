@@ -10,21 +10,21 @@ import { stub } from './stub'
 process.env.JWT_SECRET = 'x'.repeat(32)
 
 const manager = new User({ name: 'M', email: 'm@example.com' })
-const hotel = new Hotel({ name: 'H', location: 'Lahore', totalRooms: 5, manager: manager._id, roomsMap: { 1: 'R', 2: 'R' } })
+const hotel = new Hotel({ name: 'H', location: 'Lahore', totalRooms: 5, manager: manager._id, roomsMap: { 1: 'R', 2: 'R', 3: 'R', 4: 'R' } })
 const from = '2027-01-02T00:00:00.000Z'
 const to = '2027-01-03T00:00:00.000Z'
 
 test('search only looks in the requested place and subtracts booked rooms', async () => {
     let filter: unknown
     stub(Hotel, 'find', (f: unknown) => { filter = f; return { collation: async () => [hotel] } })
-    stub(Booking, 'find', () => ({ collation: async () => [
+    stub(Booking, 'find', async () => [
         new Booking({ hotel: hotel._id, roomNumbers: [1, 2] }),
         new Booking({ hotel: hotel._id, roomNumbers: [2] })
-    ] }))
+    ])
     const res = await graphql(schema, `{ searchHotels(location: "Lahore", from: "${from}", to: "${to}", occupancy: 2) { hotel { name } rooms } }`)
     assert.equal(res.errors, undefined)
     assert.deepEqual(filter, { location: 'Lahore' })
-    assert.deepEqual(JSON.parse(JSON.stringify(res.data)), { searchHotels: [{ hotel: { name: 'H' }, rooms: 3 }] })
+    assert.deepEqual(JSON.parse(JSON.stringify(res.data)), { searchHotels: [{ hotel: { name: 'H' }, rooms: 2 }] })
 })
 
 test('updating a room releases the numbers it no longer uses', async () => {
@@ -37,7 +37,7 @@ test('updating a room releases the numbers it no longer uses', async () => {
     stub(User, 'findById', async () => manager)
     const res = await graphql(schema, `mutation { updateRoom(id: "${before._id}", name: "R", description: "d", occupancy: 2, price: 10, roomNumbers: [2, 3]) { name } }`, null, { userId: String(manager._id) })
     assert.equal(res.errors, undefined)
-    assert.deepEqual([...hotel.roomsMap.keys()].sort(), ['2', '3'])
+    assert.deepEqual([...hotel.roomsMap.keys()].sort(), ['2', '3', '4'])
 })
 
 test('login checks the password and returns working tokens', async () => {

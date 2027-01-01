@@ -30,7 +30,7 @@ beforeEach(() => {
     decline = null
     saved = null
     process.env.STRIPE_SK = 'sk_test_fake'
-    room = new Room({ name: 'R', price: 100, hotel: hotel._id })
+    room = new Room({ name: 'R', price: 100, hotel: hotel._id, roomNumbers: [1, 2] })
     booking = new Booking({ amount: 220, paid: false, bookedBy: user._id })
 
     stub(stripe.customers, 'create', async (params: Call['params'], options: Call['options']) => {

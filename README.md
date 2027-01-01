@@ -52,6 +52,7 @@
 - Searching hotels is public. Everything else checks who is calling: users reach only their own data, and managers change only their own hotel.
 - Short-lived access tokens that the website renews by itself
 - Hashed passwords that never leave the server
+- Two guests can never book the same room for overlapping dates, even at the same moment
 - Prices are calculated on the server, and repeating a payment request cannot charge a card twice
 
 ## How it works
@@ -230,7 +231,6 @@ Redeploy a project after changing its variables. MongoDB Atlas must allow `0.0.0
 
 ## Known limits
 
-- The server only refuses a second booking of a room for exactly the same dates, so overlapping bookings are possible
 - Cancelling a paid booking does not refund it
 - Payments use Stripe's older Charges API, which does not support 3D Secure. Payment Intents would.
 - Login attempts are not limited
