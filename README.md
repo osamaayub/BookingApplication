@@ -75,24 +75,44 @@ GraphiQL is enabled, so you can explore the full schema at `http://localhost:808
 ## Project structure
 
 ```
-BookingApplication/
-├── client/
-│   └── src/
-│       ├── components/    # Header, SearchBox, Modals, ImageUpload, and shared elements in ui/
-│       ├── graphql/       # Typed queries and mutations used by Apollo
-│       ├── pages/         # Home, Explore, HotelPage, Payment, Bookings, Dashboard, Profile, Auth
-│       ├── utils/         # Session, totals, dates, image uploads
-│       ├── index.css      # Tailwind and the theme (colours, shadows, animations)
-│       └── types.ts       # Shared types
-└── server/
-    ├── src/
-    │   ├── server.ts      # Express app, auth middleware, /graphql endpoint
-    │   ├── middlewares/   # Token parsing
-    │   ├── models/        # User, Hotel, Room, Booking
-    │   ├── schemas/       # Types, queries, mutations
-    │   └── utils/         # Database, payments, tokens
-    └── test/
+client/src/
+├── app/             # App, routes and route guards
+├── features/        # One folder per feature: auth, bookings, dashboard, hotels, payment, profile, search
+│   └── hotels/
+│       ├── api/         # Typed GraphQL operations
+│       ├── components/
+│       ├── pages/
+│       ├── utils/
+│       └── index.ts     # What other features may use
+├── components/      # Shared components, with basic elements in ui/ and the header in layout/
+├── lib/             # Apollo client, session, notifications
+├── config/          # Settings from environment variables
+├── types/
+└── utils/
+
+server/src/
+├── server.ts        # Starts the server
+├── app.ts           # Express app
+├── schema.ts        # Puts the modules' operations together
+├── modules/         # One folder per feature: auth, bookings, hotels, payments, rooms, users
+│   └── hotels/
+│       ├── hotel.resolvers.ts   # Arguments and who may call it
+│       ├── hotel.service.ts     # The work itself
+│       └── index.ts
+├── graphql/         # GraphQL types
+├── security/        # Tokens and permission checks
+├── middlewares/
+├── models/          # Mongoose models
+├── database/
+├── config/          # Environment variables
+└── seed/            # Demo data
 ```
+
+Each folder has an `index.ts` that exports what the rest of the code may use:
+
+- Import from the folder, not from a file inside it: `import { HotelModal } from '@/features/hotels'`. Files in the same feature import each other directly.
+- On the client, `@/` means `client/src/`. Features may use `components`, `lib`, `config`, `types` and `utils`, never the other way around.
+- On the server, a folder may only use the ones below it: `modules` → `graphql` → `security` → `models`, and anything may use `config`.
 
 ## Getting started
 

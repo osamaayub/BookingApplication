@@ -10,7 +10,7 @@ interface Props {
   pickYear?: boolean
 }
 
-const DateField = ({ value, onChange, label, pickYear }: Props) => (
+export const DateField = ({ value, onChange, label, pickYear }: Props) => (
   <DatePicker
     selected={value}
     onChange={date => { if (date) onChange(date) }}
@@ -21,5 +21,3 @@ const DateField = ({ value, onChange, label, pickYear }: Props) => (
     title={label}
   />
 )
-
-export default DateField

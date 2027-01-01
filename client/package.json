@@ -2,6 +2,7 @@
   "name": "client",
   "version": "1.0.0",
   "private": true,
+  "sideEffects": ["**/*.css", "./src/main.tsx"],
   "engines": {
     "node": ">=20.19"
   },
