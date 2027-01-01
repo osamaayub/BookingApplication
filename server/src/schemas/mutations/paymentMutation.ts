@@ -1,7 +1,7 @@
 import { GraphQLID, GraphQLNonNull } from 'graphql'
 import Stripe from 'stripe'
 import Booking from '../../models/Booking'
-import User from '../../models/User'
+import { requireSelf } from '../../utils/access'
 import { CURRENCY, getStripe } from '../../utils/payment'
 import { field } from '../field'
 import { BookingType } from '../Type'
@@ -27,13 +27,12 @@ export const payAmount = field<PayArgs>({
         bookingId: { type: new GraphQLNonNull(GraphQLID) },
         bookedBy: { type: new GraphQLNonNull(GraphQLID) }
     },
-    async resolve(parent, { tokenId, bookingId, bookedBy }) {
+    async resolve(parent, { tokenId, bookingId, bookedBy }, req) {
+        const user = await requireSelf(req, bookedBy)
         if (!tokenId) throw new Error('Token ID is not given.')
         const stripe = getStripe()
         const booking = await Booking.findById(bookingId)
-        const user = await User.findById(bookedBy)
-
-        if (!user || !booking) throw new Error('No booking or user found.')
+        if (!booking) throw new Error('Booking not found.')
         if (String(booking.bookedBy) !== String(user._id)) throw new Error('This booking belongs to another user.')
         if (booking.paid) throw new Error('This booking is already paid.')
 

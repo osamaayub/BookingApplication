@@ -7,7 +7,6 @@ import Hotel from './models/Hotel'
 import Room, { type RoomDocument } from './models/Room'
 import User, { type IUser, type UserDocument } from './models/User'
 import { connectDB } from './utils/db'
-import { ACCESS_TOKEN_EXP, createTokens, REFRESH_TOKEN_EXP } from './utils/tokens'
 
 interface DemoHotel {
     name: string
@@ -84,10 +83,7 @@ export const seed = async (password: string) => {
             email,
             isManager,
             dob: new Date('1995-01-01'),
-            password: hash,
-            ...createTokens(email),
-            accessTokenExp: ACCESS_TOKEN_EXP,
-            refreshTokenExp: REFRESH_TOKEN_EXP
+            password: hash
         }).save()
     }
 

@@ -57,12 +57,12 @@ beforeEach(() => {
 
 const pay = (by = user) => graphql(schema, `mutation {
     payAmount(tokenId: "tok_1", bookingId: "${booking._id}", bookedBy: "${by._id}") { id paid }
-}`)
+}`, null, { userId: String(by._id) })
 const book = (amount: number, { paid = false, from = '2027-01-02', to = '2027-01-03' } = {}) => graphql(schema, `mutation {
     addBooking(from: "${from}T00:00:00.000Z", to: "${to}T00:00:00.000Z", roomNumbers: [1, 2], paid: ${paid},
         amount: ${amount}, bookedBy: "${user._id}", people: { children: 0, adults: 2 },
         room: "${room._id}", hotel: "${hotel._id}") { id paid amount }
-}`)
+}`, null, { userId: String(user._id) })
 const message = (res: ExecutionResult) => res.errors?.[0].message
 
 test('charges the saved amount once and marks the booking paid', async () => {

@@ -1,5 +1,5 @@
 import type { UserDocument } from '../models/User'
-import { createTokens } from './tokens'
+import { ACCESS_TOKEN_EXP, createTokens, REFRESH_TOKEN_EXP } from './tokens'
 
 /** The user as sent to the client after signing in, with fresh tokens and without the password. */
 export const withTokens = (user: UserDocument) => ({
@@ -8,11 +8,11 @@ export const withTokens = (user: UserDocument) => ({
     email: user.email,
     name: user.name,
     dob: user.dob,
-    accessTokenExp: user.accessTokenExp,
-    refreshTokenExp: user.refreshTokenExp,
     isAdmin: user.isAdmin,
     isManager: user.isManager,
     isBlocked: user.isBlocked,
     joined: user.joined,
-    ...createTokens(user.email)
+    accessTokenExp: ACCESS_TOKEN_EXP,
+    refreshTokenExp: REFRESH_TOKEN_EXP,
+    ...createTokens(user._id.toString())
 })

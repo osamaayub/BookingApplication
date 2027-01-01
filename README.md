@@ -39,7 +39,7 @@
 - One GraphQL endpoint for every read and write
 - JWT access token (4 hours) and refresh token (7 days)
 - Passwords hashed with bcryptjs
-- Accounts can be promoted to manager or blocked
+- Users manage only their own account, bookings and hotel; admins can manage everything and block accounts
 
 ## Architecture
 
@@ -115,8 +115,11 @@ Create `server/.env`:
 ```env
 MONGO_URL=mongodb+srv://<user>:<password>@<cluster>/<db>
 STRIPE_SK=sk_test_...
+JWT_SECRET=<at least 32 random characters>
 PORT=8080
 ```
+
+`JWT_SECRET` signs the login tokens. Make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Changing it signs everyone out.
 
 `MONGODB_URL` also works in place of `MONGO_URL`.
 
@@ -146,7 +149,7 @@ Import the repository twice, as two projects:
 
 | Project | Root Directory | Environment variables |
 | --- | --- | --- |
-| Server | `server` | `MONGO_URL`, `STRIPE_SK` |
+| Server | `server` | `MONGO_URL`, `STRIPE_SK`, `JWT_SECRET` |
 | Client | `client` | `REACT_APP_API_URL` (the server's address ending in `/graphql`), `REACT_APP_STRIPE_PK` |
 
 The client's build settings are in `client/vercel.json`. Redeploy a project after changing its variables. MongoDB Atlas must allow connections from any IP address (`0.0.0.0/0`), because Vercel does not use fixed ones.
@@ -155,8 +158,8 @@ The client's build settings are in `client/vercel.json`. Redeploy a project afte
 
 This was built as a learning project. Before it could handle real bookings it would need:
 
-- **Secrets out of the code.** The JWT signing secrets are hardcoded and should move to environment variables. A Stripe test secret key is still in the git history, so it should be rolled in the Stripe dashboard.
-- **Authorization on mutations.** The server parses the token on every request, but most resolvers do not check it, so actions like `makeManager`, `deleteHotel` and `blockUser` are open to any caller. Each mutation should check the caller's role.
+- **A new Stripe test key.** An old one is still in the git history, so it should be rolled in the Stripe dashboard.
+- **Limits on login attempts**, to slow down password guessing.
 - **Stripe Payment Intents.** The Charges API with card tokens is legacy. Payment Intents with Stripe Elements supports 3D Secure and is Stripe's current recommendation.
 - **Automated browser tests** for the booking and payment flow.
 

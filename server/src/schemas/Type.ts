@@ -11,25 +11,37 @@ import { GraphQLJSONObject } from 'graphql-type-json'
 import Booking, { type BookingDocument } from '../models/Booking'
 import Hotel, { type HotelDocument } from '../models/Hotel'
 import Room, { type RoomDocument } from '../models/Room'
-import User from '../models/User'
+import User, { type UserDocument } from '../models/User'
+import type { AuthRequest } from '../middlewares/isAuth'
+import { requireHotelManager } from '../utils/access'
+import type { withTokens } from '../utils/session'
 import GraphQLDate from './GraphQLDate'
 
-export const UserType = new GraphQLObjectType({
+type Session = ReturnType<typeof withTokens>
+type UserSource = UserDocument | Session
+
+// Only the answer to signing in has tokens. A user read from the database never does.
+const isSession = (user: UserSource): user is Session => 'accessToken' in user
+
+// Hotels and bookings show a few details of their users. The rest is only for the user.
+const onlyForSelf = <Key extends keyof UserSource>(key: Key) => (user: UserSource, args: unknown, req?: AuthRequest) =>
+    (isSession(user) || String(user._id) === req?.userId ? user[key] : null)
+
+export const UserType = new GraphQLObjectType<UserSource, AuthRequest>({
     name: 'User',
     fields: () => ({
         id: { type: GraphQLID },
         username: { type: GraphQLString },
         name: { type: GraphQLString },
         email: { type: GraphQLString },
-        password: { type: GraphQLString },
-        dob: { type: GraphQLDate },
+        dob: { type: GraphQLDate, resolve: onlyForSelf('dob') },
         accessToken: { type: GraphQLString },
         refreshToken: { type: GraphQLString },
         accessTokenExp: { type: GraphQLString },
         refreshTokenExp: { type: GraphQLString },
         isManager: { type: GraphQLBoolean },
         isAdmin: { type: GraphQLBoolean },
-        isBlocked: { type: GraphQLBoolean },
+        isBlocked: { type: GraphQLBoolean, resolve: onlyForSelf('isBlocked') },
         joined: { type: GraphQLDate }
     })
 })
@@ -59,7 +71,7 @@ const RoomImageType = new GraphQLObjectType({
     }
 })
 
-export const RoomType: GraphQLObjectType<RoomDocument> = new GraphQLObjectType<RoomDocument>({
+export const RoomType: GraphQLObjectType<RoomDocument, AuthRequest> = new GraphQLObjectType<RoomDocument, AuthRequest>({
     name: 'Room',
     fields: () => ({
         id: { type: GraphQLID },
@@ -73,7 +85,13 @@ export const RoomType: GraphQLObjectType<RoomDocument> = new GraphQLObjectType<R
         roomNumbers: { type: new GraphQLList(GraphQLInt) },
         occupancy: { type: GraphQLInt },
         hotel: { type: HotelType, resolve: parent => Hotel.findById(parent.hotel) },
-        bookings: { type: new GraphQLList(BookingType), resolve: parent => Booking.find({ room: parent._id }) }
+        bookings: {
+            type: new GraphQLList(BookingType),
+            async resolve(parent, args, req) {
+                await requireHotelManager(req, parent.hotel)
+                return Booking.find({ room: parent._id })
+            }
+        }
     })
 })
 

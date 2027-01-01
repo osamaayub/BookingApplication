@@ -1,7 +1,7 @@
 import { GraphQLID, GraphQLInt, GraphQLList, GraphQLNonNull, GraphQLString } from 'graphql'
 import Booking from '../../models/Booking'
-import Hotel from '../../models/Hotel'
 import Room, { type IRoomImage } from '../../models/Room'
+import { requireHotelManager, requireUser } from '../../utils/access'
 import { field, type IdArgs } from '../field'
 import { ImageType, RoomType } from '../Type'
 
@@ -32,9 +32,8 @@ const roomArgs = {
 export const addRoom = field<AddRoomArgs>({
     type: RoomType,
     args: { hotel: { type: new GraphQLNonNull(GraphQLID) }, ...roomArgs },
-    async resolve(parent, args) {
-        const hotel = await Hotel.findById(args.hotel)
-        if (!hotel) throw new Error('Hotel ID is wrong.')
+    async resolve(parent, args, req) {
+        const hotel = await requireHotelManager(req, args.hotel)
         if (await Room.findOne({ name: args.name, hotel: args.hotel })) {
             throw new Error('Cannot add multiple rooms with same name.')
         }
@@ -53,13 +52,13 @@ export const addRoom = field<AddRoomArgs>({
 export const updateRoom = field<RoomArgs & IdArgs>({
     type: RoomType,
     args: { id: { type: new GraphQLNonNull(GraphQLID) }, ...roomArgs },
-    async resolve(parent, { id, ...changes }) {
-        if (!id) throw new Error('ID is not given.')
+    async resolve(parent, { id, ...changes }, req) {
+        await requireUser(req)
         const before = await Room.findById(id)
         if (!before) throw new Error('Room not found.')
+        const hotel = await requireHotelManager(req, before.hotel)
         const room = await Room.findByIdAndUpdate(id, changes, { new: true })
-        const hotel = await Hotel.findById(before.hotel)
-        if (!room || !hotel) throw new Error('Room not found.')
+        if (!room) throw new Error('Room not found.')
 
         // Release the numbers this room no longer uses, then claim the current ones.
         before.roomNumbers
@@ -76,16 +75,15 @@ export const updateRoom = field<RoomArgs & IdArgs>({
 export const deleteRoom = field<IdArgs>({
     type: RoomType,
     args: { id: { type: new GraphQLNonNull(GraphQLID) } },
-    async resolve(parent, { id }) {
+    async resolve(parent, { id }, req) {
+        await requireUser(req)
         const room = await Room.findById(id)
         if (!room) throw new Error('Room not found.')
 
-        const hotel = await Hotel.findById(room.hotel)
-        if (hotel) {
-            room.roomNumbers.forEach(n => hotel.roomsMap.delete(n.toString()))
-            hotel.rooms.pull(room._id)
-            await hotel.save()
-        }
+        const hotel = await requireHotelManager(req, room.hotel)
+        room.roomNumbers.forEach(n => hotel.roomsMap.delete(n.toString()))
+        hotel.rooms.pull(room._id)
+        await hotel.save()
         await Booking.deleteMany({ room: room._id })
         await Room.deleteOne({ _id: room._id })
         return room
