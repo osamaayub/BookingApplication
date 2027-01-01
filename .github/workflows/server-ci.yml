@@ -3,7 +3,7 @@ name: Server CI
 on:
   pull_request:
     paths: ['server/**', '.github/workflows/server-*.yml']
-  workflow_call: # Server CD runs these checks before it deploys.
+  workflow_call: # Server CD runs these checks too.
 
 permissions:
   contents: read
