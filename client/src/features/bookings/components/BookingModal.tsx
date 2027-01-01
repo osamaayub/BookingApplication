@@ -1,50 +1,40 @@
-import { useNavigate } from 'react-router-dom'
-import { Button, ButtonsRow, Modal, RoomNumber, Text } from '@/components/ui'
+import { KeyTags } from '@/components'
+import { ButtonLink, Details, Modal, Status } from '@/components/ui'
 import type { Booking } from '@/types'
-import { getDate, getEasyDate } from '@/utils'
+import { formatDate, formatMoney, formatStay, plural } from '@/utils'
 
 interface Props {
   booking: Booking
+  forManager?: boolean
   onClose: () => void
 }
 
-const DateText = ({ label, date }: { label: string; date: string }) => (
-  <Text title={getEasyDate(date)}>{label}: <span>{getDate(date)}</span></Text>
-)
-
-export const BookingModal = ({ booking, onClose }: Props) => {
-  const navigate = useNavigate()
+export const BookingModal = ({ booking, forManager, onClose }: Props) => {
+  const { adults, children } = booking.people
 
   return (
-    <Modal title="Booking Details" onClose={onClose}>
-      <Text>Booked By: <span>{booking.bookedBy.name}</span></Text>
-      <Text>Username: <span>{booking.bookedBy.username}</span></Text>
-      <DateText label="Booked On" date={booking.bookedOn} />
-      <div className="my-5 flex justify-between gap-4 border-y border-line py-5">
-        <div className="basis-[46%]">
-          <Text>Hotel: <span>{booking.hotel.name}</span></Text>
-          <Text>Location: <span>{booking.location}</span></Text>
-          <Text>Room: <span>{booking.room.name}</span></Text>
-          <DateText label="From" date={booking.from} />
-          <DateText label="To" date={booking.to} />
-          <Text>Duration: <span>{booking.days} {booking.days === 1 ? 'Day' : 'Days'}</span></Text>
-        </div>
-        <div className="basis-[46%]">
-          <Text>Rooms: {booking.roomNumbers.map(n => <RoomNumber key={n}>{n}</RoomNumber>)}</Text>
-          <Text>Number of persons: <span>{booking.numOfPeople}</span></Text>
-          <Text>Adults: <span>{booking.people.adults}</span></Text>
-          <Text>Children: <span>{booking.people.children}</span></Text>
-        </div>
+    <Modal title={booking.hotel.name} onClose={onClose}>
+      <KeyTags numbers={booking.roomNumbers} />
+      <div className="mt-6">
+        <Details
+          rows={[
+            ['Stay', `${formatStay(booking.from, booking.to)}, ${plural(booking.days, 'day')}`],
+            ['Room', booking.room.name],
+            ['City', booking.location],
+            ['Guests', `${plural(adults, 'adult')}${children > 0 ? `, ${plural(children, 'child', 'children')}` : ''}`],
+            ['Booked by', forManager ? `${booking.bookedBy.name}, ${booking.bookedBy.email}` : booking.bookedBy.name],
+            ['Booked on', formatDate(booking.bookedOn)],
+            ['Total', formatMoney(booking.amount)],
+            ['Payment', <Status good={booking.paid}>{booking.paid ? 'Paid' : 'Not paid yet'}</Status>]
+          ]}
+        />
       </div>
-      <Text>Room Price: <span>Rs. {booking.room.price}</span></Text>
-      <Text>Amount {booking.paid ? 'Paid' : 'To Be Paid'}: <span>Rs. {booking.amount}</span></Text>
-      <Text>Payment Status: <span>{booking.paid ? 'Paid' : 'Not Paid'}</span></Text>
-      <ButtonsRow>
-        <Button onClick={() => navigate(`/hotel/${booking.hotel.id}`, { state: { view: 'manager' } })}>View Hotel & Room</Button>
-        {!booking.paid && (
-          <Button onClick={() => navigate(`/payment/${booking.hotel.id}/${booking.room.id}/1`, { state: booking })}>Pay Now</Button>
-        )}
-      </ButtonsRow>
+      {!forManager && (
+        <div className="mt-7 flex flex-wrap justify-end gap-3">
+          <ButtonLink to={`/hotel/${booking.hotel.id}`} variant="secondary">See hotel</ButtonLink>
+          {!booking.paid && <ButtonLink to={`/payment/${booking.hotel.id}/${booking.room.id}/2`} state={booking}>Pay now</ButtonLink>}
+        </div>
+      )}
     </Modal>
   )
 }

@@ -3,10 +3,9 @@ export interface People {
   adults: number
 }
 
-/** What the guest searched for. Passed between pages in the router state. */
-export interface SearchParams {
+/** When the guest stays and with how many people. Passed between pages in the router state. */
+export interface Stay {
   from: string
   to: string
   people: People
-  location?: string
 }

@@ -3,6 +3,8 @@ import type { IUser } from '../models'
 interface DemoHotel {
     name: string
     location: string
+    /** A drawing that the client serves from its public folder. */
+    image: string
     description: string
     manager: Pick<IUser, 'name' | 'username'>
     rooms: { name: string; description: string; occupancy: number; price: number; count: number; others: string[] }[]
@@ -13,6 +15,7 @@ export const demoHotels: DemoHotel[] = [
     {
         name: 'Margalla View Hotel',
         location: 'Islamabad',
+        image: '/demo/islamabad.svg',
         description: 'A quiet hotel near the Margalla Hills with mountain views, free parking and a rooftop restaurant.',
         manager: { name: 'Ayesha Demo', username: 'demo_ayesha' },
         rooms: [
@@ -23,6 +26,7 @@ export const demoHotels: DemoHotel[] = [
     {
         name: 'Old City Residency',
         location: 'Lahore',
+        image: '/demo/lahore.svg',
         description: 'A restored townhouse a short walk from the old city, with a courtyard cafe and local breakfast.',
         manager: { name: 'Bilal Demo', username: 'demo_bilal' },
         rooms: [
@@ -33,6 +37,7 @@ export const demoHotels: DemoHotel[] = [
     {
         name: 'Sea Breeze Hotel',
         location: 'Karachi',
+        image: '/demo/karachi.svg',
         description: 'A modern hotel near the beach with an outdoor pool, a gym and an airport shuttle.',
         manager: { name: 'Sana Demo', username: 'demo_sana' },
         rooms: [
@@ -43,6 +48,7 @@ export const demoHotels: DemoHotel[] = [
     {
         name: 'Hunza Valley Lodge',
         location: 'Hunza',
+        image: '/demo/hunza.svg',
         description: 'A wooden lodge above the valley with home-cooked meals, a garden and guided day walks.',
         manager: { name: 'Karim Demo', username: 'demo_karim' },
         rooms: [

@@ -1,39 +1,55 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "react-datepicker/dist/react-datepicker.css" layer(base);
 
 @theme {
-  --font-sans: Arial, Helvetica, sans-serif;
-  --color-brand: #ff6e29;
-  --color-line: #d8d8d8;
-  --color-field: #b6b6b6;
-  --color-done: #00d892;
-  --shadow-box: 5px 6px 20px 3px #66666682;
-  --shadow-card: 2px 3px 7px 0 #66666682;
-  --shadow-soft: 0 0 10px #bbbbbb;
-  --animate-slide: slide 800ms;
-  --animate-fade: fade 400ms both;
+  --font-sans: "Archivo Variable", Arial, sans-serif;
 
-  @keyframes slide {
-    from { opacity: 0; transform: translateY(-200px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  /* The front desk of a hotel: a dark wall with brass keys. Brass is only used for keys. */
+  --color-ink: #2b1f2f;
+  --color-plum: #4a2c50;
+  --color-plum-dark: #341d39;
+  --color-brass: #d6a63a;
+  --color-brass-pale: #f4e6bc;
+  --color-mist: #eef2ee;
+  --color-line: #d4dbd5;
+  --color-muted: #665c69;
+  --color-good: #1d6b4b;
+  --color-good-pale: #ddf0e5;
+  --color-bad: #a8281f;
+  --color-bad-pale: #fbe4e1;
 
-  @keyframes fade {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
+  --shadow-panel: 0 10px 30px -12px #2b1f2f59;
+  --animate-open: open 160ms ease-out;
+
+  @keyframes open {
+    from { opacity: 0; transform: translateY(8px); }
   }
 }
 
 @layer base {
-  html { line-height: normal; }
-  button, select, [role="button"] { cursor: pointer; }
-  input[type="number"] { appearance: textfield; }
-  input::-webkit-outer-spin-button,
-  input::-webkit-inner-spin-button { appearance: none; margin: 0; }
-  ::-webkit-scrollbar { width: 0; }
+  html { color: var(--color-ink); scroll-behavior: smooth; }
+  button, select, summary, [role="button"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-brass); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, ::before, ::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  }
 }
+
+/* One typeface in three widths: wide for headings, normal for text, narrow for key numbers. */
+@utility type-wide { font-stretch: 118%; letter-spacing: -0.01em; }
+@utility type-narrow { font-stretch: 68%; }
 
 /* Parts drawn by libraries, which cannot take class names directly. */
 @layer components {
   .react-datepicker-wrapper { display: block; width: 100%; }
-  .Toastify__toast-container { z-index: 99999999; }
+  .react-datepicker-popper { z-index: 30; }
+  .react-datepicker { border-color: var(--color-line); font-family: inherit; }
+  .react-datepicker__header { background: var(--color-mist); border-color: var(--color-line); }
+  .react-datepicker__day--selected,
+  .react-datepicker__day--selected:hover,
+  .react-datepicker__day--keyboard-selected { background: var(--color-plum); color: white; }
 }

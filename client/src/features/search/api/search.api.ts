@@ -50,3 +50,21 @@ query($location: String!, $from: Date!, $to: Date!, $occupancy: Int!){
   }
 }
 `
+
+type PlaceHotel = Pick<Hotel, 'id' | 'name' | 'image' | 'location'> & { rooms: { id: string; price: number }[] }
+
+/** Just enough of every hotel to suggest places. */
+export const GET_PLACES: TypedDocumentNode<{ getAllHotels: PlaceHotel[] }> = gql`
+query{
+  getAllHotels{
+    id
+    name
+    image
+    location
+    rooms{
+      id
+      price
+    }
+  }
+}
+`

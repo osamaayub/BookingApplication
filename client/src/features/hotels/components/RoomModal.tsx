@@ -1,9 +1,9 @@
 import { useMutation } from '@apollo/client'
-import { CirclePlus } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { ImagePlus } from 'lucide-react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { v4 as uuidv4 } from 'uuid'
-import { ImageUpload } from '@/components'
-import { Button, cn, Input, Loader, Modal, TextArea } from '@/components/ui'
+import { ImageUpload, KeyRack, RackLegend } from '@/components'
+import { Button, Field, Input, Loader, Modal, TextArea } from '@/components/ui'
 import { notify } from '@/lib'
 import type { Hotel, Room, RoomImage } from '@/types'
 import { GET_HOTEL } from '../api/hotel.api'
@@ -41,7 +41,7 @@ export const RoomModal = ({ hotel, room, onClose }: Props) => {
     price: room ? String(room.price) : ''
   })
 
-  const title = room ? 'Update Room Details' : 'Add New Room'
+  const title = room ? 'Edit room' : 'Add a room'
   const details = {
     name: form.name,
     description: form.description,
@@ -57,7 +57,7 @@ export const RoomModal = ({ hotel, room, onClose }: Props) => {
     const kept = current.images.filter(image => !isDeleted(image))
     const added = await uploadRoomImages(files, current.id)
     await updateRoom({ variables: { ...details, id: current.id, images: [...kept, ...added].map(toInput) } })
-    notify.success('Room updated')
+    notify.success('Room saved')
     // Last, so a failed save never leaves the room pointing at a deleted image.
     await deleteRoomImages(current.images.filter(isDeleted), current.id).catch(() => undefined)
   }
@@ -65,7 +65,7 @@ export const RoomModal = ({ hotel, room, onClose }: Props) => {
   const addNew = async () => {
     const { data } = await addRoom({ variables: { ...details, hotel: hotel.id, images: [] } })
     if (!data) throw new Error('The room could not be added.')
-    notify.success('New room added')
+    notify.success('Room added')
 
     // The image paths need the new room's ID. The room stays saved if only the images fail.
     if (files.length > 0) {
@@ -73,7 +73,7 @@ export const RoomModal = ({ hotel, room, onClose }: Props) => {
       try {
         await updateRoom({ variables: { ...details, id, images: await uploadRoomImages(files, id) } })
       } catch {
-        notify.warning('The images could not be uploaded. You can add them by editing the room.')
+        notify.warning('The photos could not be uploaded. You can add them by editing the room.')
       }
     }
   }
@@ -81,7 +81,7 @@ export const RoomModal = ({ hotel, room, onClose }: Props) => {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (roomNumbers.length === 0) {
-      notify.warning('Please choose at least one room number.')
+      notify.warning('Give this room at least one key.')
       return
     }
     setLoading(true)
@@ -96,67 +96,66 @@ export const RoomModal = ({ hotel, room, onClose }: Props) => {
 
   const toggle = <T,>(list: T[], item: T): T[] => (list.includes(item) ? list.filter(i => i !== item) : [...list, item])
 
+  const field = (name: keyof typeof form) => ({
+    id: `room-${name}`,
+    value: form[name],
+    required: true,
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [name]: e.target.value })
+  })
+
   return (
     <Modal title={title} onClose={loading ? undefined : onClose}>
       {loading ? <Loader /> : (
-        <>
-          <div className="mb-5 grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-            {room?.images.map(image => (
-              <ImageUpload
-                key={image.uuid}
-                imageUrl={image.url}
-                className="h-40"
-                markedForDelete={isDeleted(image)}
-                onToggleDelete={() => { if (image.uuid) setDeleted(toggle(deleted, image.uuid)) }}
-              />
-            ))}
-            {newImages.map(({ key }) => (
-              <ImageUpload
-                key={key}
-                className="h-40"
-                onSelect={file => setNewImages(images => images.map(image => (image.key === key ? { key, file } : image)))}
-              />
-            ))}
-            <button
-              type="button"
-              aria-label="Add an image"
-              onClick={() => setNewImages([...newImages, { key: uuidv4() }])}
-              className="flex h-40 items-center justify-center rounded bg-[#ffcdb8] text-[#9a9a9a]"
-            >
-              <CirclePlus size={40} />
-            </button>
+        <form onSubmit={submit} className="space-y-5">
+          <Field label="Room name" id="room-name" hint="The type of room, like Standard Room or Family Suite."><Input {...field('name')} /></Field>
+          <Field label="Description" id="room-description"><TextArea {...field('description')} /></Field>
+          <div className="grid grid-cols-2 gap-5">
+            <Field label="Sleeps" id="room-occupancy"><Input type="number" min="1" {...field('occupancy')} /></Field>
+            <Field label="Price in rupees" id="room-price"><Input type="number" min="1" {...field('price')} /></Field>
           </div>
-          <form onSubmit={submit} className="space-y-4">
-            <Input required placeholder="Room name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
-            <TextArea required placeholder="Room description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
-            <Input required type="number" min="1" placeholder="Occupancy" value={form.occupancy} onChange={e => setForm({ ...form, occupancy: e.target.value })} />
-            <TextArea required placeholder="Room specifications (Add using ',')" value={form.others} onChange={e => setForm({ ...form, others: e.target.value })} />
-            <Input required type="number" min="1" placeholder="Price" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(40px,1fr))] justify-center gap-4">
-              {Array.from({ length: hotel.totalRooms }, (_, i) => i + 1).map(number => {
-                const selected = roomNumbers.includes(number)
-                const taken = Boolean(hotel.roomsMap[number]) && !room?.roomNumbers.includes(number)
-                return (
-                  <button
-                    key={number}
-                    type="button"
-                    aria-pressed={selected}
-                    disabled={taken}
-                    onClick={() => setRoomNumbers(toggle(roomNumbers, number))}
-                    className={cn(
-                      'flex h-10 w-10 items-center justify-center rounded border border-[red]',
-                      selected && 'border-[green] bg-[#8dffd0]',
-                      taken && 'cursor-not-allowed bg-[#ffadad]'
-                    )}
-                  >
-                    {number}
-                  </button>
-                )
-              })}
+          <Field label="Features" id="room-others" hint="Separate them with commas, like Wi-Fi, AC, Breakfast."><Input {...field('others')} /></Field>
+          <div>
+            <p className="mb-3 text-sm font-semibold">Keys for this room</p>
+            <KeyRack
+              label="Room numbers of the hotel"
+              onPick={number => setRoomNumbers(toggle(roomNumbers, number))}
+              keys={Array.from({ length: hotel.totalRooms }, (_, i) => i + 1).map(number => (
+                roomNumbers.includes(number) ? { number, state: 'picked', note: 'this room' }
+                  : hotel.roomsMap[number] && !room?.roomNumbers.includes(number) ? { number, state: 'taken', note: `used by ${hotel.roomsMap[number]}` }
+                    : { number, state: 'free', note: 'not used yet' }
+              ))}
+            />
+            <RackLegend items={[['picked', 'This room'], ['free', 'Not used yet'], ['taken', 'Used by another room']]} />
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-semibold">Photos</p>
+            <div className="grid grid-cols-2 gap-3">
+              {room?.images.map(image => (
+                <ImageUpload
+                  key={image.uuid}
+                  imageUrl={image.url}
+                  className="h-36"
+                  markedForDelete={isDeleted(image)}
+                  onToggleDelete={() => { if (image.uuid) setDeleted(toggle(deleted, image.uuid)) }}
+                />
+              ))}
+              {newImages.map(({ key }) => (
+                <ImageUpload
+                  key={key}
+                  className="h-36"
+                  onSelect={file => setNewImages(images => images.map(image => (image.key === key ? { key, file } : image)))}
+                />
+              ))}
             </div>
-            <Button type="submit" className="mt-10 ml-auto">{title}</Button>
-          </form>
-        </>
+            <Button variant="secondary" className="mt-3" onClick={() => setNewImages([...newImages, { key: uuidv4() }])}>
+              <ImagePlus size={18} />Add a photo
+            </Button>
+          </div>
+          <div className="flex justify-end gap-3 border-t border-line pt-5">
+            <Button variant="secondary" onClick={onClose}>Cancel</Button>
+            <Button type="submit">{room ? 'Save changes' : 'Add room'}</Button>
+          </div>
+        </form>
       )}
     </Modal>
   )
