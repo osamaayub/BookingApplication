@@ -129,9 +129,16 @@ The client uses the API at `REACT_APP_API_URL`. Set it to `http://localhost:8080
 
 > Create React App 4 needs `NODE_OPTIONS=--openssl-legacy-provider` on Node 17 and newer.
 
-### Deploying the client to Vercel
+### Deploying to Vercel
 
-Import the repository in Vercel and set **Root Directory** to `client`. The build settings are in `client/vercel.json`. Add `REACT_APP_STRIPE_PK`, and `REACT_APP_API_URL` (ending in `/graphql`) if the API is not at the default address.
+Import the repository twice, as two projects:
+
+| Project | Root Directory | Environment variables |
+| --- | --- | --- |
+| Server | `server` | `MONGO_URL`, `STRIPE_SK` |
+| Client | `client` | `REACT_APP_API_URL` (the server's address ending in `/graphql`), `REACT_APP_STRIPE_PK` |
+
+The client's build settings are in `client/vercel.json`. Redeploy a project after changing its variables. MongoDB Atlas must allow connections from any IP address (`0.0.0.0/0`), because Vercel does not use fixed ones.
 
 ## Known issues and next steps
 
