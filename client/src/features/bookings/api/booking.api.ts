@@ -77,7 +77,7 @@ query($id: ID!){
 }
 `
 
-export const ADD_BOOKING: TypedDocumentNode<{ addBooking: Pick<Booking, 'id' | 'from' | 'to'> }, Omit<BookingDraft, 'id'>> = gql`
+export const ADD_BOOKING: TypedDocumentNode<{ addBooking: Pick<Booking, 'id' | 'from' | 'to'> }, Omit<BookingDraft, 'id'> & { bookedBy: string }> = gql`
 mutation($from: Date!, $to: Date!, $roomNumbers: [Int]!, $paid: Boolean!, $amount: Int!,
     $bookedBy: ID!, $people: people!, $room: ID!, $hotel: ID!){
     addBooking(from: $from, to: $to, roomNumbers: $roomNumbers, paid: $paid, amount: $amount, 

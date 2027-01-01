@@ -40,3 +40,15 @@ mutation($name: String!, $username: String!, $email: String!, $dob: Date!, $pass
     }
   }
 `
+
+export const REQUEST_PASSWORD_RESET: TypedDocumentNode<{ requestPasswordReset: boolean }, { email: string }> = gql`
+mutation($email: String!){
+  requestPasswordReset(email: $email)
+}
+`
+
+export const RESET_PASSWORD: TypedDocumentNode<{ resetPassword: boolean }, { token: string; password: string }> = gql`
+mutation($token: String!, $password: String!){
+  resetPassword(token: $token, password: $password)
+}
+`

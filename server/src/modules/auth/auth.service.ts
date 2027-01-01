@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs'
 import { User } from '../../models'
-import { checkNotBlocked, readRefreshToken, withTokens, type Session } from '../../security'
+import { checkNotBlocked, isOutdated, readIssuedAt, readRefreshToken, withTokens, type Session } from '../../security'
+import { hashNewPassword } from './password'
 
 export interface Credentials {
     email: string
@@ -23,7 +24,7 @@ export const login = async ({ email, password }: Credentials): Promise<Session> 
 
 export const register = async ({ name, username, dob, email, password }: NewUser): Promise<Session> => {
     if (await User.findOne({ email })) throw new Error('User already exists.')
-    const user = new User({ name, username, dob, email, password: await bcrypt.hash(password, 12) })
+    const user = new User({ name, username, dob, email, password: await hashNewPassword(password) })
     const session = withTokens(user) // First, so no account is saved when tokens cannot be made.
     await user.save()
     return session
@@ -31,6 +32,6 @@ export const register = async ({ name, username, dob, email, password }: NewUser
 
 export const refreshSession = async (refreshToken: string): Promise<Session> => {
     const user = await User.findById(readRefreshToken(refreshToken))
-    if (!user || user.isBlocked) throw new Error('Unauthorized!')
+    if (!user || user.isBlocked || isOutdated(user, readIssuedAt(refreshToken))) throw new Error('Unauthorized!')
     return withTokens(user)
 }

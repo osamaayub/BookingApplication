@@ -1,3 +1,5 @@
+export { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 export { LoginPage } from './pages/LoginPage'
 export { LogoutPage } from './pages/LogoutPage'
 export { RegisterPage } from './pages/RegisterPage'
+export { ResetPasswordPage } from './pages/ResetPasswordPage'

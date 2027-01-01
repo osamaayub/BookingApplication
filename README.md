@@ -39,6 +39,7 @@
 ## Features
 
 **For guests**
+- Browse and search without an account, and log in only to book
 - Search hotels by location, dates and number of guests
 - Change dates on the hotel page, and pick the exact rooms by their keys
 - Book in three steps, and pay by card or later
@@ -54,6 +55,7 @@
 - Searching hotels is public. Everything else checks who is calling: users reach only their own data, and managers change only their own hotel.
 - Short-lived access tokens that the website renews by itself
 - Hashed passwords that never leave the server
+- Forgotten passwords are replaced with an emailed link that works once, for 30 minutes, and signs out every older session
 - Two guests can never book the same room for overlapping dates, even at the same moment
 - Prices are calculated on the server, and repeating a payment request cannot charge a card twice
 
@@ -139,6 +141,11 @@ To try a payment, use Stripe's test card `4242 4242 4242 4242` with any future d
 | `STRIPE_SK` | Server | Stripe secret key |
 | `JWT_SECRET` | Server | Signs the login tokens. Changing it signs everyone out. |
 | `PORT` | Server | Optional, `8080` by default |
+| `EMAIL_USER` | Server | Address that sends the password reset emails |
+| `EMAIL_PASSWORD` | Server | For Gmail, an [app password](https://myaccount.google.com/apppasswords), which needs 2-Step Verification |
+| `EMAIL_HOST` | Server | Optional mail server with TLS on port 465, `smtp.gmail.com` by default |
+| `EMAIL_FROM` | Server | Optional sender address, when it is not `EMAIL_USER` |
+| `CLIENT_URL` | Server | Optional address of the website for links in emails. The live website by default; use `http://localhost:3000` locally. |
 | `SEED_PASSWORD` | Server | Optional password for the demo accounts. Random by default. |
 | `REACT_APP_API_URL` | Client | Address of the API, ending in `/graphql` |
 | `REACT_APP_STRIPE_PK` | Client | Stripe publishable key, from the same account as `STRIPE_SK` |
@@ -187,6 +194,7 @@ server/src/
 ├── security/        # Tokens and permission checks
 ├── middlewares/
 ├── models/          # Mongoose models
+├── email/           # Sending emails, and their texts
 ├── database/
 ├── config/          # Environment variables
 └── seed/            # Demo data
@@ -222,7 +230,7 @@ Both parts run on Vercel, as two projects from this repository:
 | Project | Root directory | Variables |
 | --- | --- | --- |
 | [Website](https://booking-application-ochre.vercel.app) | `client` | `REACT_APP_API_URL`, `REACT_APP_STRIPE_PK` |
-| [API](https://booking-application-api.vercel.app) | `server` | `MONGO_URL`, `STRIPE_SK`, `JWT_SECRET` |
+| [API](https://booking-application-api.vercel.app) | `server` | `MONGO_URL`, `STRIPE_SK`, `JWT_SECRET`, `EMAIL_USER`, `EMAIL_PASSWORD` |
 
 Redeploy a project after changing its variables. MongoDB Atlas must allow `0.0.0.0/0`, because Vercel does not use fixed IP addresses.
 
