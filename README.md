@@ -125,9 +125,13 @@ npm install
 npm start
 ```
 
-The client's API address is set in `client/src/index.js` (`uri`). Change it to `http://localhost:8080/graphql` to use your local server. The Stripe publishable key can be set with `REACT_APP_STRIPE_PK` in `client/.env`. It must come from the same Stripe account as the server's `STRIPE_SK`.
+The client uses the API at `REACT_APP_API_URL`. Set it to `http://localhost:8080/graphql` in `client/.env` to use your local server. The Stripe publishable key can be set with `REACT_APP_STRIPE_PK` in `client/.env`. It must come from the same Stripe account as the server's `STRIPE_SK`.
 
 > Create React App 4 needs `NODE_OPTIONS=--openssl-legacy-provider` on Node 17 and newer.
+
+### Deploying the client to Vercel
+
+Import the repository in Vercel and set **Root Directory** to `client`. The build settings are in `client/vercel.json`. Add `REACT_APP_STRIPE_PK`, and `REACT_APP_API_URL` (ending in `/graphql`) if the API is not at the default address.
 
 ## Known issues and next steps
 
