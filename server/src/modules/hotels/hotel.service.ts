@@ -23,15 +23,15 @@ export const findHotelOfManager = (managerId: string) => Hotel.findOne({ manager
 
 export const listHotels = () => Hotel.find({})
 
-export const searchHotels = async ({ location, from, to, occupancy }: HotelSearch): Promise<AvailableHotel[]> => {
+/** Finds the hotels in a place, with the number of rooms that are free for the whole stay. */
+export const searchHotels = async ({ location, from, to }: HotelSearch): Promise<AvailableHotel[]> => {
     // Strength 2 ignores upper and lower case.
     const ignoreCase = { locale: 'en', strength: 2 }
     const hotels = await Hotel.find({ location }).collation(ignoreCase)
     const bookings = await Booking.find({
         ...bookedBetween(from, to),
-        location,
-        numOfPeople: { $gte: occupancy }
-    }).collation(ignoreCase)
+        hotel: { $in: hotels.map(hotel => hotel._id) }
+    })
 
     const booked = new Map<string, Set<number>>()
     for (const booking of bookings) {
@@ -43,7 +43,8 @@ export const searchHotels = async ({ location, from, to, occupancy }: HotelSearc
 
     return hotels.map(hotel => ({
         hotel,
-        rooms: hotel.totalRooms - (booked.get(hotel._id.toString())?.size ?? 0)
+        // Only numbers that were given to a room can be booked.
+        rooms: [...hotel.roomsMap.keys()].filter(n => !booked.get(hotel._id.toString())?.has(Number(n))).length
     }))
 }
 

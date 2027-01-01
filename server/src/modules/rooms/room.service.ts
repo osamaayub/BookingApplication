@@ -41,12 +41,11 @@ const listRooms = async (hotel: HotelDocument): Promise<RoomDocument[]> => {
 
 export const listHotelRooms = async (hotelId: string): Promise<RoomDocument[]> => listRooms(await findHotel(hotelId))
 
-export const findAvailableRooms = async ({ hotelId, from, to, occupancy }: RoomSearch): Promise<AvailableRoom[]> => {
+export const findAvailableRooms = async ({ hotelId, from, to }: RoomSearch): Promise<AvailableRoom[]> => {
     const hotel = await findHotel(hotelId)
     const bookings = await Booking.find({
         ...bookedBetween(from, to),
-        hotel: hotelId,
-        numOfPeople: { $gte: occupancy }
+        hotel: hotelId
     })
     const booked = new Set(bookings.flatMap(booking => booking.roomNumbers))
 
