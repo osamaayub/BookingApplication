@@ -1,34 +1,55 @@
 import { useState } from 'react'
-import { SearchBar } from '@/components'
-import { Heading, Text } from '@/components/ui'
+import { SearchField } from '@/components'
+import { Muted, SubTitle, SectionTitle } from '@/components/ui'
 import type { Booking } from '@/types'
-import { BookingCard } from './BookingCard'
 import { BookingModal } from './BookingModal'
+import { BookingRow } from './BookingRow'
+import { CancelBooking } from './CancelBooking'
 
-export const BookingsList = ({ bookings }: { bookings: Booking[] }) => {
+interface Props {
+  bookings: Booking[]
+  forManager?: boolean
+}
+
+const time = (date: string): number => new Date(date).getTime()
+
+/** Current and coming bookings with the next one first, then the past ones. */
+export const BookingsList = ({ bookings, forManager }: Props) => {
   const [query, setQuery] = useState('')
-  const [open, setOpen] = useState<Booking | null>(null)
+  const [open, setOpen] = useState<{ booking: Booking; cancel: boolean } | null>(null)
 
   const today = new Date().setHours(0, 0, 0, 0)
-  const found = bookings.filter(b => b.hotel.name.toLowerCase().includes(query.toLowerCase()))
+  const found = bookings
+    .filter(({ hotel, bookedBy }) => (forManager ? bookedBy.name : hotel.name).toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a, b) => time(a.from) - time(b.from))
   const sections = [
-    { title: 'Upcoming Bookings', isOld: false, list: found.filter(b => new Date(b.from).getTime() > today) },
-    { title: 'Old Bookings', isOld: true, list: found.filter(b => new Date(b.from).getTime() <= today) }
+    { title: 'Coming up', list: found.filter(b => time(b.to) >= today), none: 'Nothing coming up.' },
+    { title: 'Past', list: found.filter(b => time(b.to) < today).reverse(), none: null }
   ]
 
   return (
-    <div className="mt-5">
-      {open && <BookingModal booking={open} onClose={() => setOpen(null)} />}
-      <SearchBar query={query} setQuery={setQuery} placeholder="Search bookings by hotel names..." />
-      {sections.map(({ title, isOld, list }) => (
-        <section key={title}>
-          <Heading className="my-[26px] text-xl">{title}</Heading>
-          <div className="mb-5 grid grid-cols-[repeat(auto-fill,minmax(min(350px,100%),1fr))] gap-4">
-            {list.map(booking => <BookingCard key={booking.id} booking={booking} isOld={isOld} onOpen={() => setOpen(booking)} />)}
-          </div>
-          {list.length === 0 && <Text className="mt-5 text-center">No Bookings</Text>}
+    <>
+      {open && (open.cancel
+        ? <CancelBooking booking={open.booking} onClose={() => setOpen(null)} />
+        : <BookingModal booking={open.booking} forManager={forManager} onClose={() => setOpen(null)} />)}
+      {bookings.length > 3 && <SearchField query={query} setQuery={setQuery} label={forManager ? 'Find a guest' : 'Find a hotel'} />}
+      {sections.filter(({ list, none }) => list.length > 0 || none).map(({ title, list, none }) => (
+        <section key={title} className="mt-8">
+          {forManager ? <SubTitle className="mb-4">{title}</SubTitle> : <SectionTitle className="mb-4">{title}</SectionTitle>}
+          {list.length === 0 && <Muted>{query ? 'No booking matches your search.' : none}</Muted>}
+          <ul>
+            {list.map(booking => (
+              <BookingRow
+                key={booking.id}
+                booking={booking}
+                forManager={forManager}
+                onDetails={() => setOpen({ booking, cancel: false })}
+                onCancel={time(booking.from) > today ? () => setOpen({ booking, cancel: true }) : undefined}
+              />
+            ))}
+          </ul>
         </section>
       ))}
-    </div>
+    </>
   )
 }

@@ -1,15 +1,15 @@
 import { useMutation } from '@apollo/client'
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { DateField } from '@/components'
-import { usePageName } from '@/components/layout'
-import { Button, Heading, Input, Label, PageContainer, Text } from '@/components/ui'
+import { usePageTitle } from '@/components/layout'
+import { Button, ButtonLink, Field, Input, Muted, Page, PageTitle, SectionTitle } from '@/components/ui'
 import { HotelModal } from '@/features/hotels'
 import { notify, requireSession, updateSession } from '@/lib'
-import { getEasyDate } from '@/utils'
+import { formatDate } from '@/utils'
 import { UPDATE_USER } from '../api/profile.api'
 
 export const ProfilePage = () => {
-  usePageName('Profile')
+  usePageTitle('Your account')
   const user = requireSession()
   const [addingHotel, setAddingHotel] = useState(false)
   const [form, setForm] = useState({ name: user.name, email: user.email, dob: user.dob })
@@ -17,50 +17,52 @@ export const ProfilePage = () => {
 
   const changed = form.name !== user.name || form.email !== user.email || form.dob !== user.dob
 
-  const save = async () => {
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
     try {
       const { data } = await updateProfile({ variables: { id: user.id, ...form } })
       if (data) updateSession(data.updateProfile)
-      notify.success('User details updated.')
+      notify.success('Changes saved')
     } catch (err) {
       notify.error(err)
-      setForm({ name: user.name, email: user.email, dob: user.dob })
     }
   }
 
   return (
-    <PageContainer className="mx-auto max-w-[800px]">
+    <Page className="max-w-[720px]">
       {addingHotel && <HotelModal onClose={() => setAddingHotel(false)} />}
-      <Heading className="relative w-fit">
-        Hello {user.name}
-        {user.isManager && (
-          <span title="Manager" className="absolute -top-5 -right-[30px] flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#4158ff] text-xs text-white">M</span>
-        )}
-      </Heading>
-      <Text className="mb-2">Joined on {getEasyDate(user.joined)}</Text>
-      <Text>Type: {user.isManager ? 'Hotel Manager' : user.isAdmin ? 'Admin' : 'User'}</Text>
-      {!user.isManager && (
-        <Button className="my-4 rounded-sm" onClick={() => setAddingHotel(true)}>Add My Hotel</Button>
-      )}
-      <div className="mb-8 grid grid-cols-2 gap-x-4 gap-y-8">
-        <div>
-          <Label htmlFor="name" className="font-normal">Name</Label>
-          <Input id="name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+      <PageTitle>Your account</PageTitle>
+      <Muted className="mt-1">
+        {user.isManager ? 'Hotel manager' : user.isAdmin ? 'Admin' : 'Guest'} since {formatDate(user.joined)}
+      </Muted>
+
+      <form onSubmit={save} className="mt-8">
+        <div className="grid grid-cols-2 gap-5 max-sm:grid-cols-1">
+          <Field label="Full name" id="name">
+            <Input id="name" required autoComplete="name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+          </Field>
+          <Field label="Email" id="email">
+            <Input id="email" type="email" required autoComplete="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+          </Field>
+          <Field label="Date of birth" id="dob">
+            <DateField id="dob" value={new Date(form.dob)} onChange={date => setForm({ ...form, dob: date.toISOString() })} maxDate={new Date()} pickYear />
+          </Field>
+          <Field label="Username" id="username" hint="This cannot be changed.">
+            <Input id="username" value={user.username} readOnly />
+          </Field>
         </div>
-        <div>
-          <Label htmlFor="username" className="font-normal">Username</Label>
-          <Input id="username" value={user.username} readOnly />
-        </div>
-        <div>
-          <Label htmlFor="email" className="font-normal">E-Mail</Label>
-          <Input id="email" type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
-        </div>
-        <div>
-          <Label className="font-normal">DOB</Label>
-          <DateField label="Date of birth" value={new Date(form.dob)} onChange={date => setForm({ ...form, dob: date.toISOString() })} pickYear />
-        </div>
-      </div>
-      {changed && <Button className="ml-auto" disabled={loading} onClick={save}>Update & Save</Button>}
-    </PageContainer>
+        <Button type="submit" className="mt-6" disabled={loading || !changed}>Save changes</Button>
+      </form>
+
+      <section className="mt-14 border-t border-line pt-8">
+        <SectionTitle>{user.isManager ? 'Your hotel' : 'Do you run a hotel?'}</SectionTitle>
+        <Muted className="mt-1 mb-5">
+          {user.isManager ? 'See today\'s keys, and change your rooms and bookings.' : 'Add it here, and guests can find and book your rooms.'}
+        </Muted>
+        {user.isManager
+          ? <ButtonLink to="/dashboard" variant="secondary">Go to your hotel</ButtonLink>
+          : <Button variant="secondary" onClick={() => setAddingHotel(true)}>Add your hotel</Button>}
+      </section>
+    </Page>
   )
 }

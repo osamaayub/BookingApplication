@@ -1,22 +1,27 @@
-import { Fragment } from 'react'
+import { Check } from 'lucide-react'
 import { cn } from '@/components/ui'
 
-const steps = ['Customer Info', 'Payment', 'Booking Confirmed']
+const steps = ['Details', 'Payment', 'Booked']
 
 export const ProgressBar = ({ step }: { step: number }) => (
-  <ol className="mx-auto flex max-w-[600px] justify-between max-[700px]:max-w-[calc(100vw-140px)]">
+  <ol aria-label="Steps" className="flex items-center gap-3 text-[15px]">
     {steps.map((name, i) => {
-      const done = step >= i + 1
+      const number = i + 1
+      const done = step > number || step === steps.length
       return (
-        <Fragment key={name}>
-          {i > 0 && <li aria-hidden className={cn('mt-[13px] h-1 w-full bg-[#b0b0b0]', done && 'bg-done')} />}
-          <li aria-current={step === i + 1 ? 'step' : undefined} className="relative mx-1 flex flex-col items-center">
-            <div className={cn('mb-[18px] flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#b0b0b0] text-white', done && 'bg-done')}>
-              {i + 1}
-            </div>
-            <p className="absolute top-[75%] whitespace-nowrap text-[grey] max-[576px]:text-xs">{name}</p>
-          </li>
-        </Fragment>
+        <li key={name} aria-current={step === number ? 'step' : undefined} className="flex items-center gap-2.5">
+          {i > 0 && <span aria-hidden className="h-px w-10 bg-line max-sm:w-4" />}
+          <span
+            className={cn(
+              'grid size-7 place-items-center rounded-full border border-line text-sm font-semibold text-muted',
+              step === number && 'border-plum bg-plum text-white',
+              done && 'border-good bg-good text-white'
+            )}
+          >
+            {done ? <Check size={16} aria-label="Done" /> : number}
+          </span>
+          <span className={step === number ? 'font-semibold' : 'text-muted'}>{name}</span>
+        </li>
       )
     })}
   </ol>

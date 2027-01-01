@@ -1,23 +1,33 @@
 import DatePicker from 'react-datepicker'
-import 'react-datepicker/dist/react-datepicker.css'
 import { fieldClass } from './ui'
 
 interface Props {
-  value: Date
+  id: string
+  value: Date | null
   onChange: (date: Date) => void
-  label: string
+  minDate?: Date
+  maxDate?: Date
   /** Adds month and year menus, for dates far from today. */
   pickYear?: boolean
 }
 
-export const DateField = ({ value, onChange, label, pickYear }: Props) => (
+// Noon in UTC is the same calendar day in nearly every time zone, so a date never shifts by a day.
+const toNoon = (date: Date): Date => new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12))
+
+export const DateField = ({ id, value, onChange, minDate, maxDate, pickYear }: Props) => (
   <DatePicker
+    id={id}
+    required
     selected={value}
-    onChange={date => { if (date) onChange(date) }}
+    onChange={date => { if (date) onChange(toNoon(date)) }}
+    minDate={minDate}
+    maxDate={maxDate}
+    dateFormat="d MMM yyyy"
+    placeholderText="Choose a date"
+    autoComplete="off"
     className={fieldClass}
     showMonthDropdown={pickYear}
     showYearDropdown={pickYear}
     dropdownMode={pickYear ? 'select' : undefined}
-    title={label}
   />
 )

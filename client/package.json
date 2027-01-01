@@ -2,7 +2,10 @@
   "name": "client",
   "version": "1.0.0",
   "private": true,
-  "sideEffects": ["**/*.css", "./src/main.tsx"],
+  "sideEffects": [
+    "**/*.css",
+    "./src/main.tsx"
+  ],
   "engines": {
     "node": ">=20.19"
   },
@@ -15,6 +18,7 @@
   },
   "dependencies": {
     "@apollo/client": "^3.13.0",
+    "@fontsource-variable/archivo": "^6.0.3",
     "clsx": "^2.1.1",
     "firebase": "^9.23.0",
     "graphql": "^16.9.0",
@@ -25,10 +29,8 @@
     "react-dom": "^18.3.1",
     "react-image-crop": "^11.0.7",
     "react-router-dom": "^6.28.0",
-    "react-slick": "^0.30.3",
     "react-stripe-checkout": "^2.6.3",
     "react-toastify": "^10.0.6",
-    "slick-carousel": "^1.8.1",
     "tailwind-merge": "^3.3.1",
     "uuid": "^11.1.0"
   },
@@ -36,7 +38,6 @@
     "@tailwindcss/vite": "^4.3.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@types/react-slick": "^0.23.13",
     "@vitejs/plugin-react": "^6.4.0",
     "tailwindcss": "^4.3.0",
     "typescript": "~5.9.3",

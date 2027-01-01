@@ -1,14 +1,18 @@
 import { useMutation } from '@apollo/client'
-import { useState } from 'react'
+import { useState, type ComponentType, type PropsWithChildren } from 'react'
 import { useNavigate } from 'react-router-dom'
-import StripeCheckout, { type Token } from 'react-stripe-checkout'
-import { Button, Loader, Text } from '@/components/ui'
+import StripeCheckout, { type StripeCheckoutProps, type Token } from 'react-stripe-checkout'
+import { Button, Muted, PageTitle, SectionTitle } from '@/components/ui'
 import { STRIPE_PK } from '@/config'
 import { ADD_BOOKING } from '@/features/bookings'
 import { notify } from '@/lib'
+import { formatMoney } from '@/utils'
 import { MAKE_PAYMENT } from '../api/payment.api'
 import { CURRENCY, getTotals } from '../utils/totals'
-import { Actions, BookingDetails, Columns, CustomerDetails, PaymentDetails, type StepProps } from './BookingSummary'
+import { BookingSummary, Columns, type StepProps } from './BookingSummary'
+
+// Opens Stripe's card form when its content is clicked. The package's types leave the content out.
+const CardForm = StripeCheckout as ComponentType<PropsWithChildren<StripeCheckoutProps>>
 
 export const PaymentScreen = ({ user, room, booking }: StepProps) => {
   const navigate = useNavigate()
@@ -70,23 +74,31 @@ export const PaymentScreen = ({ user, room, booking }: StepProps) => {
   }
 
   return (
-    <>
-      {loading ? <Loader /> : (
-        <Columns
-          left={<><CustomerDetails user={user} booking={booking} /><div className="mt-5"><BookingDetails room={room} booking={booking} /></div></>}
-          right={(
-            <>
-              <PaymentDetails booking={booking} />
-              <StripeCheckout token={pay} stripeKey={STRIPE_PK} name="" currency={CURRENCY} amount={total * 100} />
-              <Text className="mt-4 text-[grey]">*You can also pay later</Text>
-            </>
-          )}
-        />
+    <Columns
+      left={(
+        <>
+          <PageTitle>How would you like to pay?</PageTitle>
+          <div className="mt-7 space-y-8">
+            <div>
+              <SectionTitle>By card, now</SectionTitle>
+              <Muted className="mt-1 mb-4 max-w-[55ch]">Your card details go straight to Stripe, and this site never sees them.</Muted>
+              {loading ? <Button disabled>One moment…</Button> : (
+                <CardForm token={pay} stripeKey={STRIPE_PK} name={room.hotel.name} email={user.email} currency={CURRENCY} amount={total * 100}>
+                  <Button>Pay {formatMoney(total)} by card</Button>
+                </CardForm>
+              )}
+            </div>
+            <div className="border-t border-line pt-8">
+              <SectionTitle>Later</SectionTitle>
+              <Muted className="mt-1 mb-4 max-w-[55ch]">
+                {booking.id ? 'Your room stays booked. You can pay from your bookings at any time.' : 'Your room is booked now, and you can pay from your bookings at any time.'}
+              </Muted>
+              <Button variant="secondary" disabled={loading} onClick={payLater}>{booking.id ? 'Back to your bookings' : 'Book and pay later'}</Button>
+            </div>
+          </div>
+        </>
       )}
-      <Actions>
-        <Button disabled={loading} onClick={() => navigate(`/payment/${room.hotel.id}/${room.id}/1`, { state: booking })}>Go Back</Button>
-        <Button disabled={loading} onClick={payLater}>Pay Later</Button>
-      </Actions>
-    </>
+      right={<BookingSummary room={room} booking={booking} />}
+    />
   )
 }

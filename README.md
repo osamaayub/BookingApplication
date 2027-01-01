@@ -24,13 +24,15 @@
   <img alt="Stripe" src="https://img.shields.io/badge/Stripe-payments-635BFF?logo=stripe&logoColor=white" />
 </p>
 
-![Home page with the hotel search](docs/screenshots/home.png)
+![Home page with a wall of room keys and the hotel search](docs/screenshots/home.png)
+
+![Picking rooms by their keys](docs/screenshots/hotel.png)
 
 | Search results | Checkout |
 | --- | --- |
 | ![Hotels found in Islamabad](docs/screenshots/search.png) | ![Checkout with the booking and its total](docs/screenshots/checkout.png) |
 
-![Manager dashboard with earnings, bookings and rooms](docs/screenshots/dashboard.png)
+![Manager dashboard with today's keys, earnings and rooms](docs/screenshots/dashboard.png)
 
 <sub>Screenshots use demo data.</sub>
 
@@ -38,12 +40,12 @@
 
 **For guests**
 - Search hotels by location, dates and number of guests
-- See each room's details, price and free room numbers for the chosen dates
+- Change dates on the hotel page, and pick the exact rooms by their keys
 - Book in three steps, and pay by card or later
 - View and cancel bookings, and edit the profile
 
 **For hotel managers**
-- Dashboard with earnings, bookings and rooms
+- Dashboard that shows which room keys are out today, with earnings and bookings
 - Add a hotel, and add, edit and delete its rooms
 - Upload and crop photos
 - See every booking of the hotel

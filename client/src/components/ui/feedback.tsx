@@ -1,24 +1,45 @@
+import type { ReactNode } from 'react'
+import type { ChildrenProps } from '@/types'
 import { cn } from './cn'
+import { Page } from './layout'
+import { Muted, SectionTitle } from './text'
 
-const Spinner = ({ className }: { className: string }) => (
-  <div role="status" aria-label="Loading" className={cn('animate-spin rounded-full border-[6px] border-[#bebebe] border-t-transparent', className)} />
+export const Loader = ({ className }: { className?: string }) => (
+  <div className={cn('flex justify-center py-16', className)}>
+    <div role="status" aria-label="Loading" className="size-10 animate-spin rounded-full border-4 border-line border-t-plum" />
+  </div>
 )
 
-export const Loader = () => (
-  <div className="flex w-full items-center justify-center py-[60px]"><Spinner className="h-[60px] w-[60px]" /></div>
+export const PageLoader = () => <Loader className="min-h-[60vh] items-center" />
+
+export const ErrorMessage = ({ message }: { message: string }) => (
+  <p role="alert" className="rounded-md bg-bad-pale px-4 py-3 text-bad">{message}</p>
 )
 
-export const PageLoader = () => (
-  <div className="flex h-screen w-full items-center justify-center"><Spinner className="h-20 w-20" /></div>
-)
-
-interface ErrorProps {
-  message: string
-  className?: string
+interface EmptyProps {
+  title: string
+  text: string
+  /** What to do next, usually a button. */
+  children?: ReactNode
 }
 
-export const ErrorMessage = ({ message, className }: ErrorProps) => (
-  <div role="alert" className={cn('rounded bg-[#ff7878] px-4 py-2.5 text-base text-white', className)}>{message}</div>
+export const EmptyState = ({ title, text, children }: EmptyProps) => (
+  <div className="rounded-md bg-mist px-6 py-10">
+    <SectionTitle>{title}</SectionTitle>
+    <Muted className="mt-1 max-w-[60ch]">{text}</Muted>
+    {children && <div className="mt-5 flex flex-wrap gap-3">{children}</div>}
+  </div>
 )
 
-export const PageError = ({ message }: ErrorProps) => <ErrorMessage message={message} className="mx-4 my-[81px]" />
+export const PageError = ({ message, children }: { message: string; children?: ReactNode }) => (
+  <Page>
+    <ErrorMessage message={message} />
+    {children && <div className="mt-5">{children}</div>}
+  </Page>
+)
+
+export const Status = ({ good, children }: ChildrenProps & { good: boolean }) => (
+  <span className={cn('inline-block rounded px-2 py-0.5 text-sm font-semibold', good ? 'bg-good-pale text-good' : 'bg-bad-pale text-bad')}>
+    {children}
+  </span>
+)

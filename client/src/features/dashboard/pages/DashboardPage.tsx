@@ -1,60 +1,83 @@
 import { useQuery } from '@apollo/client'
-import { Pencil, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import placeholder from '@/assets/hotel.png'
-import { usePageName } from '@/components/layout'
-import { PageContainer, PageError, PageLoader } from '@/components/ui'
-import { BookingsModal } from '@/features/bookings'
+import { usePageTitle } from '@/components/layout'
+import { Button, ButtonLink, EmptyState, ErrorMessage, Loader, Muted, Page, PageError, PageLoader, PageTitle, SectionTitle } from '@/components/ui'
+import { BookingsList, GET_HOTEL_BOOKINGS } from '@/features/bookings'
 import { GET_HOTEL, HotelModal, RoomModal } from '@/features/hotels'
 import { requireSession } from '@/lib'
-import type { Booking, Room } from '@/types'
-import { getDate } from '@/utils'
-import { QuickStat } from '../components/QuickStat'
-import { RoomsList } from '../components/RoomsList'
+import type { Room } from '@/types'
+import { Overview } from '../components/Overview'
+import { RoomsTable } from '../components/RoomsTable'
 
-type OpenModal = { type: 'hotel' } | { type: 'room'; room?: Room } | { type: 'bookings'; bookings: Booking[] }
+type OpenModal = { type: 'hotel' } | { type: 'room'; room?: Room }
 
 export const DashboardPage = () => {
-  usePageName('Dashboard')
+  usePageTitle('Your hotel')
   const [modal, setModal] = useState<OpenModal | null>(null)
   const { data, loading, error } = useQuery(GET_HOTEL, { variables: { id: requireSession().id } })
+  const hotel = data?.getHotel
+  const bookings = useQuery(GET_HOTEL_BOOKINGS, {
+    variables: { id: hotel?.id ?? '' },
+    skip: !hotel,
+    fetchPolicy: 'cache-and-network'
+  })
 
   if (loading && !data) return <PageLoader />
   if (error) return <PageError message={error.message} />
-  const hotel = data?.getHotel
-  if (!hotel) return <PageError message="You have not added a hotel yet." />
 
   const close = () => setModal(null)
-  const controlClass = 'flex w-full flex-col items-center bg-[#0000009c] p-2.5 hover:bg-[#383838]'
+  const addRoom = <Button onClick={() => setModal({ type: 'room' })}><Plus size={18} />Add a room</Button>
+
+  if (!hotel) {
+    return (
+      <Page>
+        {modal?.type === 'hotel' && <HotelModal onClose={close} />}
+        <EmptyState title="Add your hotel" text="Start with its name, city and number of rooms. Then add the rooms, and guests can book them.">
+          <Button onClick={() => setModal({ type: 'hotel' })}>Add your hotel</Button>
+        </EmptyState>
+      </Page>
+    )
+  }
+
+  const list = bookings.data?.getHotelBookings
 
   return (
-    <PageContainer>
+    <Page>
       {modal?.type === 'room' && <RoomModal hotel={hotel} room={modal.room} onClose={close} />}
       {modal?.type === 'hotel' && <HotelModal hotel={hotel} onClose={close} />}
-      {modal?.type === 'bookings' && <BookingsModal bookings={modal.bookings} onClose={close} />}
-      <div className="mb-5">
-        <QuickStat hotel={hotel} onShowBookings={bookings => setModal({ type: 'bookings', bookings })} />
-      </div>
-      <div className="grid grid-cols-[1fr_2fr] gap-4 max-[1000px]:block">
-        <div
-          className="relative h-[360px] overflow-hidden rounded-[10px] bg-[grey] bg-cover bg-center bg-no-repeat text-white"
-          style={{ backgroundImage: `url(${hotel.image || placeholder})` }}
-        >
-          <div className="absolute inset-0 space-y-2.5 bg-[#00000066] p-4 [&>*]:w-4/5 [&>*]:truncate">
-            <h1 className="text-[32px] font-bold">{hotel.name}</h1>
-            <p>{hotel.location}</p>
-            <p className="line-clamp-2 !whitespace-normal">{hotel.description}</p>
-            <p>Total Rooms : <b>{hotel.totalRooms}</b></p>
-            <p>Added on : <b>{getDate(hotel.addedOn)}</b></p>
-            <p>Manager: <b>{hotel.manager.name}</b></p>
-          </div>
-          <div className="absolute inset-x-0 bottom-0 flex justify-between text-sm">
-            <button type="button" className={controlClass} onClick={() => setModal({ type: 'room' })}><Plus className="mb-3" />Create Room</button>
-            <button type="button" className={controlClass} onClick={() => setModal({ type: 'hotel' })}><Pencil className="mb-3" />Edit Hotel</button>
-          </div>
+
+      <div className="mb-10 flex flex-wrap items-start justify-between gap-5">
+        <div>
+          <PageTitle>{hotel.name}</PageTitle>
+          <Muted className="mt-1">{hotel.location}</Muted>
         </div>
-        <RoomsList rooms={hotel.rooms} onEdit={room => setModal({ type: 'room', room })} />
+        <div className="flex gap-3">
+          <ButtonLink to={`/hotel/${hotel.id}`} variant="secondary">See as a guest</ButtonLink>
+          <Button variant="secondary" onClick={() => setModal({ type: 'hotel' })}>Edit hotel</Button>
+        </div>
       </div>
-    </PageContainer>
+
+      {bookings.error && <ErrorMessage message={bookings.error.message} />}
+      {!list && bookings.loading && <Loader />}
+      {list && hotel.rooms.length > 0 && <Overview hotel={hotel} bookings={list} />}
+
+      <section className="mt-14">
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <SectionTitle>Rooms</SectionTitle>
+          {hotel.rooms.length > 0 && addRoom}
+        </div>
+        {hotel.rooms.length > 0
+          ? <RoomsTable rooms={hotel.rooms} onEdit={room => setModal({ type: 'room', room })} />
+          : <EmptyState title="Add your first room" text="Give it a name, a price and its keys. Guests can only book rooms that have keys.">{addRoom}</EmptyState>}
+      </section>
+
+      {list && list.length > 0 && (
+        <section className="mt-14">
+          <SectionTitle className="mb-4">Bookings</SectionTitle>
+          <BookingsList bookings={list} forManager />
+        </section>
+      )}
+    </Page>
   )
 }

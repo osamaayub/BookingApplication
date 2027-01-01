@@ -1,7 +1,7 @@
 import { useMutation } from '@apollo/client'
-import { useState, type FormEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { ImageUpload } from '@/components'
-import { Button, Input, Loader, Modal, TextArea } from '@/components/ui'
+import { Button, Field, Input, Loader, Modal, TextArea } from '@/components/ui'
 import { notify, requireSession, updateSession } from '@/lib'
 import type { Hotel } from '@/types'
 import { ADD_HOTEL, GET_HOTEL, MAKE_MANAGER, UPDATE_HOTEL } from '../api/hotel.api'
@@ -28,13 +28,13 @@ export const HotelModal = ({ hotel, onClose }: Props) => {
   const [addHotel] = useMutation(ADD_HOTEL)
   const [updateHotel] = useMutation(UPDATE_HOTEL, { refetchQueries: [GET_HOTEL], awaitRefetchQueries: true })
 
-  const title = hotel ? 'Update Hotel Details' : 'Add Hotel'
+  const title = hotel ? 'Edit hotel' : 'Add your hotel'
   const details = { ...form, totalRooms: Number(form.totalRooms) }
 
   const saveChanges = async (current: Hotel) => {
     const url = image ? await uploadImage(image, hotelImagePath(current.id)) : current.image
     await updateHotel({ variables: { ...details, id: current.id, image: url, ratings: current.ratings } })
-    notify.success('Updated hotel.')
+    notify.success('Hotel saved')
   }
 
   const addNew = async () => {
@@ -42,7 +42,7 @@ export const HotelModal = ({ hotel, onClose }: Props) => {
     if (!data) throw new Error('The hotel could not be added.')
     const manager = await makeManager({ variables: { id: user.id } })
     if (manager.data) updateSession(manager.data.makeManager)
-    notify.success('Hotel added.')
+    notify.success('Hotel added')
 
     // The image path needs the new hotel's ID. The hotel stays saved if only the image fails.
     if (image) {
@@ -51,7 +51,7 @@ export const HotelModal = ({ hotel, onClose }: Props) => {
         const url = await uploadImage(image, hotelImagePath(id))
         await updateHotel({ variables: { ...details, id, image: url, ratings: null } })
       } catch {
-        notify.warning('The image could not be uploaded. You can add it from the dashboard.')
+        notify.warning('The photo could not be uploaded. You can add it by editing the hotel.')
       }
     }
   }
@@ -60,7 +60,7 @@ export const HotelModal = ({ hotel, onClose }: Props) => {
     e.preventDefault()
     const assigned = Object.keys(hotel?.roomsMap ?? {}).length
     if (assigned > details.totalRooms) {
-      notify.warning(`You have already assigned ${assigned} rooms. Unassign those rooms to decrease room numbers.`)
+      notify.warning(`${assigned} room numbers are in use, so the hotel needs at least ${assigned} rooms.`)
       return
     }
     setLoading(true)
@@ -73,19 +73,29 @@ export const HotelModal = ({ hotel, onClose }: Props) => {
     }
   }
 
+  const field = (name: keyof typeof form) => ({
+    id: `hotel-${name}`,
+    value: form[name],
+    required: true,
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [name]: e.target.value })
+  })
+
   return (
     <Modal title={title} onClose={loading ? undefined : onClose}>
       {loading ? <Loader /> : (
-        <>
+        <form onSubmit={submit} className="space-y-5">
           <ImageUpload imageUrl={hotel?.image} onSelect={setImage} />
-          <form onSubmit={submit} className="space-y-4">
-            <Input required placeholder="Hotel name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
-            <TextArea required placeholder="Hotel description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
-            <Input required placeholder="Location" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} />
-            <Input required type="number" min="1" placeholder="Total Rooms" value={form.totalRooms} onChange={e => setForm({ ...form, totalRooms: e.target.value })} />
-            <Button type="submit" className="mt-10 ml-auto">{title}</Button>
-          </form>
-        </>
+          <Field label="Hotel name" id="hotel-name"><Input {...field('name')} /></Field>
+          <Field label="Description" id="hotel-description" hint="What makes it a good place to stay?"><TextArea {...field('description')} /></Field>
+          <div className="grid grid-cols-2 gap-5 max-sm:grid-cols-1">
+            <Field label="City" id="hotel-location" hint="Guests search by city."><Input {...field('location')} /></Field>
+            <Field label="Number of rooms" id="hotel-totalRooms" hint="Each room gets a number you can hand out."><Input type="number" min="1" {...field('totalRooms')} /></Field>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <Button variant="secondary" onClick={onClose}>Cancel</Button>
+            <Button type="submit">{hotel ? 'Save changes' : 'Add hotel'}</Button>
+          </div>
+        </form>
       )}
     </Modal>
   )

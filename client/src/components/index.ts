@@ -1,3 +1,6 @@
 export { DateField } from './DateField'
 export { ImageUpload } from './ImageUpload'
-export { SearchBar } from './SearchBar'
+export * from './KeyRack'
+export { KeyWall } from './KeyWall'
+export { Photo } from './Photo'
+export { SearchField } from './SearchField'
