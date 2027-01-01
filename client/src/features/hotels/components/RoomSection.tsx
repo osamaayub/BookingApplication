@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { KeyRack, RackLegend } from '@/components'
 import { Button, Muted, SectionTitle } from '@/components/ui'
 import { countPeople } from '@/features/search'
-import { requireSession } from '@/lib'
 import type { BookingDraft, Room, Stay } from '@/types'
 import { formatMoney, listOf, plural } from '@/utils'
 import { PhotoStrip } from './PhotoStrip'
@@ -33,13 +32,13 @@ export const RoomSection = ({ room, hotelId, free, stay }: Props) => {
       from: stay.from,
       to: stay.to,
       roomNumbers: picked,
-      bookedBy: requireSession().id,
       paid: false,
       amount: room.price * picked.length,
       people: stay.people,
       room: room.id,
       hotel: hotelId
     }
+    // Visitors without a session log in first, and then continue there.
     navigate(`/payment/${hotelId}/${room.id}/1`, { state: draft })
   }
 

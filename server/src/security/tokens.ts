@@ -35,6 +35,12 @@ export const createTokens = (userId: string) => ({
 
 export const readAccessToken = (token: string): string => read(token, 'access')
 
+/** When a token was made, to the second. Only for tokens that were checked already. */
+export const readIssuedAt = (token: string): Date => {
+    const payload = jwt.decode(token)
+    return new Date(typeof payload === 'object' && payload?.iat ? payload.iat * 1000 : 0)
+}
+
 export const readRefreshToken = (token: string): string => {
     try {
         return read(token, 'refresh')

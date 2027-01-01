@@ -11,10 +11,15 @@ export const checkNotBlocked = (user: UserDocument): void => {
     if (user.isBlocked) throw new Error('This account is blocked.')
 }
 
+/** Whether a session started before the password was last changed, so it must end. */
+export const isOutdated = (user: UserDocument, issuedAt: Date | undefined): boolean =>
+    // Tokens only know the second they were made in, so one from the same second is fine.
+    Boolean(user.passwordChangedAt && issuedAt && issuedAt.getTime() + 1000 <= user.passwordChangedAt.getTime())
+
 /** The signed-in user. Read from the database each time, so a block or role change applies at once. */
 export const requireUser = async (req: AuthRequest): Promise<UserDocument> => {
     const user = req?.userId ? await User.findById(req.userId) : null
-    if (!user) throw new Error(SIGNED_OUT)
+    if (!user || isOutdated(user, req.tokenIssuedAt)) throw new Error(SIGNED_OUT)
     checkNotBlocked(user)
     return user
 }

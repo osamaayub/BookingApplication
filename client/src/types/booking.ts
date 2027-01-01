@@ -8,7 +8,6 @@ export interface BookingDraft {
   from: string
   to: string
   roomNumbers: number[]
-  bookedBy: string
   paid: boolean
   amount: number
   people: People

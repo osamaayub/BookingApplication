@@ -88,7 +88,7 @@ const operations: Record<string, { call: () => string; allowed: (typeof guest)[]
     payAmount: { call: () => `mutation { payAmount(tokenId: "t", bookingId: "${booking._id}", bookedBy: "${guest._id}") { id } }`, allowed: [], refused: [stranger, manager] }
 }
 
-const open = ['login', 'createUser', 'generateToken', 'getHotel', 'getHotelByID', 'searchHotels', 'getAllHotels', 'getRoom', 'getAvailableRooms', 'getAllRooms']
+const open = ['login', 'createUser', 'generateToken', 'requestPasswordReset', 'resetPassword', 'getHotel', 'getHotelByID', 'searchHotels', 'getAllHotels', 'getRoom', 'getAvailableRooms', 'getAllRooms']
 
 test('every query and mutation is either public on purpose or tested here', () => {
     const fields = [schema.getQueryType(), schema.getMutationType()].flatMap(type => Object.keys(type!.getFields()))
@@ -131,7 +131,7 @@ test("hotels never show their manager's private details, even ones saved by olde
 })
 
 test('signing up returns tokens that work, without saving them', async () => {
-    const res = await run('mutation { createUser(name: "N", username: "n", email: "n@example.com", password: "p", dob: "2000-01-01T00:00:00.000Z") { id accessToken refreshToken } }')
+    const res = await run('mutation { createUser(name: "N", username: "n", email: "n@example.com", password: "password", dob: "2000-01-01T00:00:00.000Z") { id accessToken refreshToken } }')
     const { id, accessToken, refreshToken } = res.data!.createUser
     assert.equal(readAccessToken(accessToken), id)
     assert.equal(readRefreshToken(refreshToken), id)

@@ -18,23 +18,25 @@ export const Header = () => {
     ...(user.isManager ? [{ name: 'Your hotel', path: '/dashboard' }] : []),
     { name: 'Account', path: '/profile' },
     { name: 'Log out', path: '/logout' }
-  ] : []
+  ] : [
+    { name: 'Find a hotel', path: '/' },
+    { name: 'Log in', path: '/login' },
+    { name: 'Create an account', path: '/register' }
+  ]
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white">
       <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
         <Link to="/" aria-label="Home"><img src={logo} alt="" className="h-9" /></Link>
-        {user && (
-          <IconButton
-            aria-label={open ? 'Close menu' : 'Open menu'}
-            aria-expanded={open}
-            aria-controls="main-menu"
-            onClick={() => setOpenOn(open ? null : key)}
-            className="md:hidden"
-          >
-            {open ? <X /> : <Menu />}
-          </IconButton>
-        )}
+        <IconButton
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          aria-expanded={open}
+          aria-controls="main-menu"
+          onClick={() => setOpenOn(open ? null : key)}
+          className="md:hidden"
+        >
+          {open ? <X /> : <Menu />}
+        </IconButton>
         <nav
           id="main-menu"
           aria-label="Main"

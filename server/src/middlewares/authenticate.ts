@@ -1,5 +1,5 @@
 import type { NextFunction, Response } from 'express'
-import { readAccessToken, type AuthRequest } from '../security'
+import { readAccessToken, readIssuedAt, type AuthRequest } from '../security'
 
 /** Adds the user's ID to the request. Resolvers decide what the user may do, with the security rules. */
 export const authenticate = (req: AuthRequest, res: Response, next: NextFunction): void => {
@@ -7,6 +7,7 @@ export const authenticate = (req: AuthRequest, res: Response, next: NextFunction
     if (token) {
         try {
             req.userId = readAccessToken(token)
+            req.tokenIssuedAt = readIssuedAt(token)
         } catch {
             // An invalid or expired token is treated as signed out.
         }

@@ -15,7 +15,8 @@ export const listGuests = () => User.find({ isManager: false })
 export const updateProfile = async (id: string, { name, email, dob }: Profile) => {
     const owner = await User.findOne({ email })
     if (owner && owner._id.toString() !== id) throw new Error('This email is already used.')
-    return User.findByIdAndUpdate(id, { name, email, dob }, { new: true })
+    // A reset link that was sent to the old email stops working.
+    return User.findByIdAndUpdate(id, { name, email, dob, resetTokenHash: null }, { new: true })
 }
 
 export const deleteUser = (id: string) => User.findByIdAndRemove(id)
