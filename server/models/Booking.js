@@ -9,6 +9,7 @@ const BookingSchema = new Schema({
     roomNumbers: [Number],
     bookedOn: {type: Date, default: Date.now},
     paid: Boolean,
+    chargeId: String,
     amount: Number,
     location: String,
     numOfPeople: Number,

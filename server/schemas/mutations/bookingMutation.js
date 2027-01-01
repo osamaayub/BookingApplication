@@ -8,8 +8,7 @@ const jwt = require('jsonwebtoken')
 const Room = require('../../models/Room.js')
 const Booking = require("../../models/Booking.js")
 const GraphQLDate = require('graphql-date')
-const Stripe = require('stripe');
-const stripe = new Stripe(process.env.STRIPE_SK);
+const { bookingTotal } = require('../../utils/payment.js')
 
 const {
     GraphQLID,
@@ -42,6 +41,11 @@ const addBooking = { // For adding new booking
         let roomData = await Room.findById(args.room)
         if (!roomData) throw new Error('Room ID is wrong.')
 
+        // The price comes from the room, never from the request.
+        const amount = bookingTotal(roomData.price, args.roomNumbers.length)
+        if (args.roomNumbers.length === 0) throw new Error('No room selected.')
+        if (args.amount !== amount) throw new Error('The price has changed. Please book again.')
+
         let query = await Booking.findOne({ from: args.from, to: args.to, room: args.room })
         if (query) {
             throw new Error('Cannot book room(s) on same date.')
@@ -56,8 +60,8 @@ const addBooking = { // For adding new booking
                 to: args.to,
                 days: cntDays,
                 roomNumbers: args.roomNumbers,
-                paid: args.paid,
-                amount: args.amount,
+                paid: false, // only payAmount marks a booking as paid
+                amount,
                 numOfPeople: total,
                 location: hotelData.location,
                 bookedBy: args.bookedBy,

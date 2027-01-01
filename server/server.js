@@ -1,4 +1,4 @@
-// Load .env first: the schema files read STRIPE_SK as soon as they are required.
+// Load .env before anything that reads process.env.
 require('dotenv').config()
 const express = require('express')
 const cors = require('cors')

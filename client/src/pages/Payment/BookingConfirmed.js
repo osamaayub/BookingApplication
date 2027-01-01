@@ -4,10 +4,12 @@ import styled from 'styled-components'
 import { getAge } from '../../utils/utilFunctions'
 import { useNavigate } from 'react-router-dom'
 import { Confirmation, Layout } from './CommonStyles'
+import { getTotals } from '../../utils/payment'
 
 const BookingConfirmed = (props) => {
     const { user, room, booking } = props
     const navigate = useNavigate()
+    const totals = getTotals(booking, true)
 
     return (
         <>
@@ -48,19 +50,19 @@ const BookingConfirmed = (props) => {
                         Price (Each room): <span>Rs. {room.price}</span>
                     </Text>
                     <Text className="small">
-                        Total Cost: <span>Rs. {booking.amount}</span>
+                        Total Cost: <span>Rs. {totals.rooms}</span>
                     </Text>
                 </div>
                 <div className="section">
                     <Text>Payment Info</Text>
                     <Text className="small">
-                        Room(s) Cost: <span>Rs. {booking.amount}</span>
+                        Room(s) Cost: <span>Rs. {totals.rooms}</span>
                     </Text>
                     <Text className="small">
-                        Tax: <span>Rs. {20}</span>
+                        Tax: <span>Rs. {totals.tax}</span>
                     </Text>
                     <Text className="small">
-                        Total Cost: <span>Rs. {booking.amount + 20}</span>
+                        Total Cost: <span>Rs. {totals.total}</span>
                     </Text>
                     <Text className="small">
                         Payment Status: <span>{booking.paid ? 'Paid' : 'Not Paid'}</span>

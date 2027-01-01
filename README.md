@@ -58,7 +58,7 @@ The client gets a card token from Stripe Checkout and sends it to the `payAmount
 | Layer | Tools |
 | --- | --- |
 | Client | React 18 (Create React App), Apollo Client 3, React Router 6, MUI, styled-components, react-datepicker, react-image-crop, react-stripe-checkout, React Toastify |
-| Server | Node.js, Express, express-graphql, GraphQL 16, Mongoose 6, jsonwebtoken, bcryptjs, Stripe |
+| Server | Node.js, Express, express-graphql, GraphQL 15, Mongoose 6, jsonwebtoken, bcryptjs, Stripe |
 | Database | MongoDB |
 
 ## GraphQL schema at a glance
@@ -90,8 +90,6 @@ BookingApplication/
 
 ## Getting started
 
-> **Heads up:** the client imports files from `client/src/utils/` (`Context`, `ConditionalRoutes`, `utilFunctions`, `carouselSettings`) and `client/src/pages/Profile/` that are not in the repository yet, so a fresh clone of the client will not compile until they are added. The server runs as it is.
-
 **Requirements:** Node.js 16 or newer, a MongoDB database and a Stripe account in test mode.
 
 ```bash
@@ -116,6 +114,7 @@ PORT=8080
 
 ```bash
 npm start   # runs with nodemon
+npm test    # payment and booking tests, no database or Stripe account needed
 ```
 
 ### Client
@@ -126,7 +125,7 @@ npm install
 npm start
 ```
 
-The client's API address is set in `client/src/index.js` (`uri`). Change it to `http://localhost:8080/graphql` to use your local server. The Stripe publishable key is set in `client/src/pages/Payment/PaymentScreen.js`.
+The client's API address is set in `client/src/index.js` (`uri`). Change it to `http://localhost:8080/graphql` to use your local server. The Stripe publishable key can be set with `REACT_APP_STRIPE_PK` in `client/.env`. It must come from the same Stripe account as the server's `STRIPE_SK`.
 
 > Create React App 4 needs `NODE_OPTIONS=--openssl-legacy-provider` on Node 17 and newer.
 
@@ -134,7 +133,7 @@ The client's API address is set in `client/src/index.js` (`uri`). Change it to `
 
 This was built as a learning project. Before it could handle real bookings it would need:
 
-- **Secrets out of the code.** The JWT signing secrets are hardcoded, and `bookingMutation.js` contains a Stripe test secret key. These should move to environment variables, and the Stripe test key should be rolled in the Stripe dashboard.
+- **Secrets out of the code.** The JWT signing secrets are hardcoded and should move to environment variables. A Stripe test secret key is still in the git history, so it should be rolled in the Stripe dashboard.
 - **Authorization on mutations.** The server parses the token on every request, but most resolvers do not check it, so actions like `makeManager`, `deleteHotel` and `blockUser` are open to any caller. Each mutation should check the caller's role.
 - **Stripe Payment Intents.** The Charges API with card tokens is legacy. Payment Intents with Stripe Elements supports 3D Secure and is Stripe's current recommendation.
 - **Config through environment variables** on the client too, instead of hardcoded URLs and keys.
