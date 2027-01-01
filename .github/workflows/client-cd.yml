@@ -4,42 +4,46 @@ on:
   push:
     branches: [Master]
     paths: ['client/**', '.github/workflows/client-*.yml']
-  workflow_dispatch: # Adds a "Run workflow" button, for example after changing a variable on Vercel.
+  workflow_dispatch: # Adds a "Run workflow" button, for example to check again after changing a variable on Vercel.
 
 permissions:
   contents: read
 
-# A newer deployment waits for the one in progress instead of overtaking it.
-concurrency: client-production
+# Only the newest push is live, so checks of older ones are stopped.
+concurrency:
+  group: client-cd
+  cancel-in-progress: true
 
 jobs:
   check:
     uses: ./.github/workflows/client-ci.yml
 
-  deploy:
-    name: Deploy client
+  live:
+    name: Check the live client
     needs: check
     if: github.ref == 'refs/heads/Master'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      # These only name the project. They give no access without the token.
-      VERCEL_ORG_ID: team_zYHiUZr1obLcbIrRgNvaG1uZ
-      VERCEL_PROJECT_ID: prj_lC2UMdT7qKOgBFGUNyXKiMeK0AB0
+    permissions:
+      statuses: read
     steps:
-      - name: Check that the token is set
+      # Vercel deploys every push to Master by itself and reports the result on the commit.
+      - name: Wait for the Vercel deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT: Vercel – booking-application
         run: |
-          if [ -z "$VERCEL_TOKEN" ]; then
-            echo "::error::Add VERCEL_TOKEN under Settings > Secrets and variables > Actions. Create it at vercel.com/account/tokens."
-            exit 1
-          fi
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      # Runs from the repository root, because the Vercel project already has client as its root directory.
-      - name: Deploy to Vercel
-        run: npx --yes vercel@69.12.0 deploy --prod --yes --token="$VERCEL_TOKEN"
+          for _ in $(seq 60); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" \
+              --jq '[.statuses[] | select(.context == env.PROJECT)][0].state // "pending"') || state=unknown
+            echo "$PROJECT: $state"
+            case "$state" in
+              success) exit 0 ;;
+              failure | error) echo "::error::The Vercel deployment failed. See the Vercel link on the commit."; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Vercel did not finish within 10 minutes."
+          exit 1
       - name: Check that the website answers
         run: curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null https://booking-application-ochre.vercel.app/login

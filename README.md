@@ -162,9 +162,9 @@ GitHub Actions has separate workflows for each part, and they only run when that
 | --- | --- | --- |
 | `client-ci.yml` | Pull requests | Type-checks and builds the client |
 | `server-ci.yml` | Pull requests | Type-checks, tests and builds the server |
-| `client-cd.yml`, `server-cd.yml` | Merges to `Master` | Runs the same checks, deploys to Vercel, then checks that the live site or API answers |
+| `client-cd.yml`, `server-cd.yml` | Merges to `Master` | Runs the same checks, waits for the Vercel deployment, then checks that the live site or API answers |
 
-Deploying needs a `VERCEL_TOKEN` repository secret. Vercel still makes a preview for each pull request, but its own `Master` deployments are turned off in the two `vercel.json` files, so code that fails the checks is not deployed.
+Vercel does the deploying: it makes a preview for each pull request and updates the live site after each merge to `Master`. Its build runs the type checks and the server tests as well, so code that fails them does not go live. No secrets are needed on GitHub.
 
 ## Known issues and next steps
 

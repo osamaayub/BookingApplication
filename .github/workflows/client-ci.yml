@@ -3,7 +3,7 @@ name: Client CI
 on:
   pull_request:
     paths: ['client/**', '.github/workflows/client-*.yml']
-  workflow_call: # Client CD runs these checks before it deploys.
+  workflow_call: # Client CD runs these checks too.
 
 permissions:
   contents: read
