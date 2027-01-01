@@ -9,7 +9,7 @@ const Room = require('../../models/Room.js')
 const Booking = require("../../models/Booking.js")
 const GraphQLDate = require('graphql-date')
 const Stripe = require('stripe');
-const stripe = new Stripe('sk_test_51Hr13fE7BvSkBO4pKZaivsbiLMdykp67V4jDLs2sb8Gjuu9crHPBs9yHKv59acXvEa89INAoNgL2PXHPOcdGgnDc005AlcrJd1');
+const stripe = new Stripe(process.env.STRIPE_SK);
 
 const {
     GraphQLID,
