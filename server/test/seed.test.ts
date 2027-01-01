@@ -1,9 +1,9 @@
 import assert from 'node:assert'
 import test from 'node:test'
 import bcrypt from 'bcryptjs'
-import type { Document, Model } from 'mongoose'
+import mongoose, { type Document, type Model } from 'mongoose'
 import { Booking, Hotel, Room, User } from '../src/models'
-import { connectionHelp, demoHotels, seed } from '../src/seed'
+import { connectionHelp, demoHotels, runSeed, seed } from '../src/seed'
 import { stub } from './stub'
 
 // Keeps saved documents in memory. Saving still runs the model's own validation.
@@ -44,4 +44,19 @@ test('seeding adds linked data once', async () => {
 
 test('a rejected login explains which password to use', () => {
     assert.match(connectionHelp('bad auth : authentication failed'), /Database Users/)
+})
+
+test('a deployment only fills a database without hotels', async () => {
+    const [users, hotels] = [memory(User), memory(Hotel), memory(Room), memory(Booking)]
+    Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true })
+    stub(mongoose, 'disconnect', async () => undefined)
+    stub(console, 'log', () => undefined)
+
+    stub(Hotel, 'exists', async () => ({ _id: 'a real hotel' }))
+    assert.equal(await runSeed({ onlyIfEmpty: true }), true)
+    assert.equal(users.length + hotels.length, 0)
+
+    stub(Hotel, 'exists', async () => null)
+    assert.equal(await runSeed({ onlyIfEmpty: true }), true)
+    assert.equal(hotels.length, demoHotels.length)
 })

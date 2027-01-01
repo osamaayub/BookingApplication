@@ -152,6 +152,7 @@ To try a payment, use Stripe's test card `4242 4242 4242 4242` with any future d
 | `npm run typecheck` | Type-checks | Type-checks |
 | `npm test` | | Runs the tests, without a database or Stripe account |
 | `npm run seed` | | Adds demo data. Never changes existing data. |
+| `npm run seed:deploy` | | Runs on Vercel: adds the demo data to the live database if it has no hotels. |
 
 ## Project structure
 
