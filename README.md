@@ -1,23 +1,23 @@
 <h1 align="center">Hotel Booking App</h1>
 
 <p align="center">
-  A full-stack hotel booking platform built with React, GraphQL, Node.js, MongoDB and Stripe.
+  A full-stack hotel booking platform built with TypeScript, React, Tailwind CSS, GraphQL, Node.js, MongoDB and Stripe.
   Guests search, book and pay for rooms. Managers list hotels and rooms and track their bookings.
 </p>
 
 <p align="center">
-  <a href="https://hotel-booking-application-final-task.netlify.app/"><strong>Live demo</strong></a>
+  <a href="https://booking-application-ochre.vercel.app"><strong>Live demo</strong></a>
 </p>
 
 <p align="center">
   <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" />
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white" />
   <img alt="GraphQL" src="https://img.shields.io/badge/GraphQL-16-E10098?logo=graphql&logoColor=white" />
   <img alt="Apollo Client" src="https://img.shields.io/badge/Apollo_Client-3-311C87?logo=apollographql&logoColor=white" />
   <img alt="MongoDB" src="https://img.shields.io/badge/MongoDB-Mongoose_6-47A248?logo=mongodb&logoColor=white" />
   <img alt="Stripe" src="https://img.shields.io/badge/Stripe-payments-635BFF?logo=stripe&logoColor=white" />
 </p>
-
-> The live demo's API runs on a free Render instance, so the first request after a quiet period can take up to a minute while the server wakes up.
 
 ---
 
@@ -57,8 +57,8 @@ The client gets a card token from Stripe Checkout and sends it to the `payAmount
 
 | Layer | Tools |
 | --- | --- |
-| Client | React 18 (Create React App), Apollo Client 3, React Router 6, MUI, styled-components, react-datepicker, react-image-crop, react-stripe-checkout, React Toastify |
-| Server | Node.js, Express, express-graphql, GraphQL 15, Mongoose 6, jsonwebtoken, bcryptjs, Stripe |
+| Client | TypeScript, React 18, Vite, Tailwind CSS 4, Apollo Client 3, React Router 6, Lucide icons, react-datepicker, react-image-crop, react-stripe-checkout, React Toastify |
+| Server | TypeScript, Node.js, Express, express-graphql, GraphQL 15, Mongoose 6, jsonwebtoken, bcryptjs, Stripe |
 | Database | MongoDB |
 
 ## GraphQL schema at a glance
@@ -78,19 +78,25 @@ GraphiQL is enabled, so you can explore the full schema at `http://localhost:808
 BookingApplication/
 ├── client/
 │   └── src/
-│       ├── graphql/       # Queries and mutations used by Apollo
-│       ├── pages/         # Home, Explore, HotelPage, Payment, Bookings, Dashboard, Auth
-│       └── components/    # Header, SearchBox, Modals, Stripe form, ImageUpload, Loaders
+│       ├── components/    # Header, SearchBox, Modals, ImageUpload, and shared elements in ui/
+│       ├── graphql/       # Typed queries and mutations used by Apollo
+│       ├── pages/         # Home, Explore, HotelPage, Payment, Bookings, Dashboard, Profile, Auth
+│       ├── utils/         # Session, totals, dates, image uploads
+│       ├── index.css      # Tailwind and the theme (colours, shadows, animations)
+│       └── types.ts       # Shared types
 └── server/
-    ├── server.js          # Express app, auth middleware, /graphql endpoint
-    ├── middlewares/       # Token parsing and refresh token check
-    ├── models/            # User, Hotel, Room, Booking
-    └── schemas/           # Types, queries, mutations
+    ├── src/
+    │   ├── server.ts      # Express app, auth middleware, /graphql endpoint
+    │   ├── middlewares/   # Token parsing
+    │   ├── models/        # User, Hotel, Room, Booking
+    │   ├── schemas/       # Types, queries, mutations
+    │   └── utils/         # Database, payments, tokens
+    └── test/
 ```
 
 ## Getting started
 
-**Requirements:** Node.js 16 or newer, a MongoDB database and a Stripe account in test mode.
+**Requirements:** Node.js 20.19 or newer, a MongoDB database and a Stripe account in test mode.
 
 ```bash
 git clone https://github.com/osamaayub/BookingApplication.git
@@ -112,9 +118,13 @@ STRIPE_SK=sk_test_...
 PORT=8080
 ```
 
+`MONGODB_URL` also works in place of `MONGO_URL`.
+
 ```bash
-npm start   # runs with nodemon
-npm test    # payment and booking tests, no database or Stripe account needed
+npm run dev         # restarts when a file changes
+npm test            # no database or Stripe account needed
+npm run typecheck
+npm run build && npm start
 ```
 
 ### Client
@@ -122,12 +132,11 @@ npm test    # payment and booking tests, no database or Stripe account needed
 ```bash
 cd client
 npm install
-npm start
+npm run dev         # http://localhost:3000
+npm run build       # type-checks, then builds to dist/
 ```
 
 The client uses the API at `REACT_APP_API_URL`. Set it to `http://localhost:8080/graphql` in `client/.env` to use your local server. The Stripe publishable key can be set with `REACT_APP_STRIPE_PK` in `client/.env`. It must come from the same Stripe account as the server's `STRIPE_SK`.
-
-> Create React App 4 needs `NODE_OPTIONS=--openssl-legacy-provider` on Node 17 and newer.
 
 ### Deploying to Vercel
 
@@ -147,8 +156,7 @@ This was built as a learning project. Before it could handle real bookings it wo
 - **Secrets out of the code.** The JWT signing secrets are hardcoded and should move to environment variables. A Stripe test secret key is still in the git history, so it should be rolled in the Stripe dashboard.
 - **Authorization on mutations.** The server parses the token on every request, but most resolvers do not check it, so actions like `makeManager`, `deleteHotel` and `blockUser` are open to any caller. Each mutation should check the caller's role.
 - **Stripe Payment Intents.** The Charges API with card tokens is legacy. Payment Intents with Stripe Elements supports 3D Secure and is Stripe's current recommendation.
-- **Config through environment variables** on the client too, instead of hardcoded URLs and keys.
-- Upgrade from Create React App to Vite, and add tests for the booking and payment flow.
+- **Automated browser tests** for the booking and payment flow.
 
 ## Author
 
